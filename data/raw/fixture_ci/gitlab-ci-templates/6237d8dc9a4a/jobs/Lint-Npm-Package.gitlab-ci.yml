@@ -1,0 +1,28 @@
+# Job to lint package.json to ensure required properties and valid or
+# approved values (e.g. name is valid, license is in approved list).
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+lint_npm_package:
+  extends:
+    - .node-package-tools
+  stage: lint
+  variables:
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/NPM/.npmpackagejsonlintrc.json
+    PACKAGE_PATH: './package.json'
+  needs: []
+  rules:
+    - exists:
+        - '**/package.json'
+  before_script:
+    - |
+      if [ ! -f .npmpackagejsonlintrc.json ]; then
+        echo "Using config file: $CONFIG_FILE_LINK"
+        wget -q $CONFIG_FILE_LINK
+      fi
+  script:
+    - |
+      echo "npmPkgJsonLint version: $(npmPkgJsonLint --version)"
+      echo "PACKAGE_PATH: $PACKAGE_PATH"
+    - npmPkgJsonLint $PACKAGE_PATH

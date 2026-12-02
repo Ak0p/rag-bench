@@ -1,0 +1,22 @@
+# Job to check for available updates for any direct module dependencies.
+
+go_mod_updates:
+  extends:
+    - .go_tools
+  stage: test
+  needs:
+    - job: go_mod_download
+      optional: true
+  rules:
+    - exists:
+        - '**/go.sum'
+  allow_failure: true
+  script:
+    # Waiting on https://github.com/golang/go/issues/40364 to allow listing
+    # only direct dependencies so don't have to check JSON.
+    - |
+      # Check for available updates to any direct module dependencies
+      UPDATES=$(go list -u -m -json all | \
+        jq -c -r 'select(.Update != null and .Indirect == null) | "\(.Path) \(.Version) [\(.Update.Version)]"')
+      printf "$UPDATES\n"
+      if [ $(echo $UPDATES | wc -w) != "0" ]; then exit 1; fi

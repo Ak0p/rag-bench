@@ -1,0 +1,29 @@
+# Job to lint package-lock.json to ensure all packages come from
+# npm, over https, with an integrity value
+
+# Override to add package name aliases from stylelint, jest, and
+# @vitest/coverage-v8 (all from @isaacs/cliui). The allowed package
+# names are included directly versus a variables due to incorrect expansion.
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+lint_lockfile:
+  extends:
+    - .node-package-tools
+  stage: lint
+  rules:
+    - exists:
+        - '**/package-lock.json'
+  needs: []
+  script:
+    - |
+      echo "lockfile-lint version: $(lockfile-lint --version)"
+      echo "Additional CLI args: $LOCKFILE_LINT_CLI_ARGS"
+    - lockfile-lint
+      --path package-lock.json
+      --allowed-hosts npm
+      --validate-https --validate-integrity --validate-package-names
+      --allowed-package-name-aliases "string-width-cjs:string-width" "strip-ansi-cjs:strip-ansi" "wrap-ansi-cjs:wrap-ansi"
+      "react-is-18:react-is" "react-is-19:react-is"
+      "@jest/react-is-18:react-is" "@jest/react-is-19:react-is"
+      $LOCKFILE_LINT_CLI_ARGS

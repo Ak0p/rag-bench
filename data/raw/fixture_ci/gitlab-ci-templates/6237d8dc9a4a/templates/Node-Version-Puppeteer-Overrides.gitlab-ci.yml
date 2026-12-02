@@ -1,0 +1,20 @@
+# Overrides to the Node-Version-Tests collection for project with
+# browser-based testing that requires a Puppeteer compatible container image.
+# Assumes the Node-Version-Tests collection is included.
+
+# Sets common baseline for all tests to puppeteer image. Covers Linux tests
+# for all package managers.
+.node_test:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/puppeteer:latest
+
+# Override to Node 22 specific image.
+node_22_test:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/puppeteer:node-22
+
+# Override to Node 24 specific image.
+node_24_test:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/puppeteer:node-24
+
+# Override to Node 26 specific image.
+node_26_test:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/puppeteer:node-26

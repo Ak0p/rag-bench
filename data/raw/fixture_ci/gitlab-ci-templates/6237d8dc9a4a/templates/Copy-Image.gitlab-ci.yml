@@ -1,0 +1,58 @@
+# Template to copy a container image using crane.
+# The following variables can be specified:
+#   - SOURCE_IMAGE_NAME and SOURCE_IMAGE_TAG: The source image name and tag.
+#   - DEST_IMAGE_NAME and DEST_IMAGE_TAG: The destination image name and tag.
+#   - Source and Destination Credentials: Credentials to login to the source
+#     and destination container registries can be specified individually as
+#     user and password, for example SOURCE_REGISTRY_USER and
+#     SOURCE_REGISTRY_PASSWORD, or via SOURCE_REGISTRY_CREDS in the format
+#     "<username>:<password>" (and similarly for DESTINATION). If source and
+#     destination registry are the same, only the source credentials are used.
+#     If source and destination are on the same GitLab instance, but different
+#     projects/groups, see the GitLab docs to configure the CI_JOB_TOKEN access
+#     at https://docs.gitlab.com/ci/jobs/ci_job_token/#control-job-token-access-to-your-project.
+#   - CRANE_CLI_ARGS: Optional additional CLI arguments for crane cp.
+
+include:
+  - local: '/templates/Image-Tools.gitlab-ci.yml'
+
+.copy_image:
+  extends:
+    - .image_tools
+  variables:
+    GIT_STRATEGY: none
+    SOURCE_REGISTRY_USER: $CI_REGISTRY_USER
+    SOURCE_REGISTRY_PASSWORD: $CI_REGISTRY_PASSWORD
+    SOURCE_REGISTRY_CREDS: $SOURCE_REGISTRY_USER:$SOURCE_REGISTRY_PASSWORD
+    DEST_REGISTRY_USER: $CI_REGISTRY_USER
+    DEST_REGISTRY_PASSWORD: $CI_REGISTRY_PASSWORD
+    DEST_REGISTRY_CREDS: $DEST_REGISTRY_USER:$DEST_REGISTRY_PASSWORD
+    # Defaults match GitLab container_scanning convention.
+    SOURCE_IMAGE_NAME: $CI_APPLICATION_REPOSITORY
+    SOURCE_IMAGE_TAG: $CI_APPLICATION_TAG
+    # Defaults match other container template conventions.
+    DEST_IMAGE_NAME: $CI_REGISTRY_IMAGE
+    DEST_IMAGE_TAG: $IMAGE_TAG
+  stage: container-deploy
+  script:
+    - |
+      # Set variables and container registry auth
+      SOURCE_IMAGE="$SOURCE_IMAGE_NAME:$SOURCE_IMAGE_TAG"
+      SOURCE_REGISTRY="$(echo "$SOURCE_IMAGE_NAME" | cut -d'/' -f1)"
+      echo "SOURCE_IMAGE: $SOURCE_IMAGE"
+      echo "SOURCE_REGISTRY: $SOURCE_REGISTRY"
+
+      DEST_IMAGE="$DEST_IMAGE_NAME:$DEST_IMAGE_TAG"
+      DEST_REGISTRY="$(echo "$DEST_IMAGE_NAME" | cut -d'/' -f1)"
+      echo "DEST_IMAGE: $DEST_IMAGE"
+      echo "DEST_REGISTRY: $DEST_REGISTRY"
+
+      SOURCE_AUTH="$(printf '%s' "$SOURCE_REGISTRY_CREDS" | base64 | tr -d '\n')"
+      DEST_AUTH="$(printf '%s' "$DEST_REGISTRY_CREDS" | base64 | tr -d '\n')"
+      mkdir -p ~/.docker
+      if [ "$SOURCE_REGISTRY" = "$DEST_REGISTRY" ]; then
+        printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$SOURCE_REGISTRY" "$SOURCE_AUTH" > ~/.docker/config.json
+      else
+        printf '{"auths":{"%s":{"auth":"%s"},"%s":{"auth":"%s"}}}\n' "$SOURCE_REGISTRY" "$SOURCE_AUTH" "$DEST_REGISTRY" "$DEST_AUTH" > ~/.docker/config.json
+      fi
+    - crane cp $CRANE_CLI_ARGS "$SOURCE_IMAGE" "$DEST_IMAGE"

@@ -1,0 +1,37 @@
+# Create a project risk report with the Socket CLI. See full details at
+# https://docs.socket.dev/docs/socket-cli.
+# This requires the variable SOCKET_SECURITY_API_KEY to be configured
+# with a Socket.dev API key, and SOCKET_ORG_NAME to be set to the account
+# associated with the token.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+socket:
+  extends:
+    - .node
+  needs: []
+  stage: test
+  allow_failure: true
+  rules:
+    # Provide variable to enable job
+    # Only run if enabled on MR pipelines where dependencies have changed
+    - if: $SOCKET_ENABLED && $CI_MERGE_REQUEST_IID
+      changes:
+        - package-lock.json
+  retry:
+    max: 1
+  timeout: 5m
+  before_script:
+    - npm i -g socket@1.1.169
+  script:
+    - 'echo "Socket org name: $SOCKET_ORG_NAME"'
+    - >
+      socket scan create --report --json
+      --repo=$CI_PROJECT_NAME
+      --branch=$CI_COMMIT_REF_SLUG
+      --org $SOCKET_ORG_NAME . | tee socket-report.json
+    - |
+      # Get full report link
+      REPORT_ID=$(cat socket-report.json | grep "scanId" | sed -E 's/^.*"scanId": "([^"]+)".*$/\1/')
+      echo "Full report: https://socket.dev/dashboard/org/${SOCKET_ORG_NAME}/sbom/${REPORT_ID}"

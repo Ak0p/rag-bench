@@ -1,0 +1,13 @@
+# Base collection for any go application.
+
+include:
+  - local: '/collections/All-Projects.gitlab-ci.yml'
+  - local: '/collections/GitLab-Security-Scans-Schedules-Fail.gitlab-ci.yml'
+  - local: '/collections/Go-Build-Test-Deploy.gitlab-ci.yml'
+
+variables:
+  GO_BUILD_NAME: $CI_PROJECT_NAME
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+sast:
+  needs: []

@@ -1,0 +1,80 @@
+name: full
+description: >
+  Target grid. The corpus loaders and Azure-backed tools are stubs in this
+  skeleton; this file documents the intended run and fails on missing corpora
+  rather than silently shrinking the grid.
+
+paths:
+  processed: data/processed
+  results: results
+
+embedding:
+  kind: http
+  provider: tei
+  url: http://127.0.0.1:8080
+  model: BAAI/bge-m3
+  revision: pinned-in-run-manifest
+  batch_size: 32
+
+graph:
+  semantic_threshold: 0.55
+  semantic_top_k: 3
+  llm_concept_edges: false
+
+context_budget_tokens: 4000
+seeds: [0, 1, 2]
+
+corpora:
+  graphrag_bench_novel:
+    kind: graphrag_bench
+    raw: data/raw/graphrag_bench
+    chunkers: [line_window]
+    main_chunker: line_window
+    graph_variants: [exact, augmented]
+    arm_graph_variant: augmented
+  multihop_rag:
+    kind: multihop_rag
+    raw: data/raw/multihop_rag
+    chunkers: [line_window]
+    main_chunker: line_window
+    graph_variants: [exact, augmented]
+    arm_graph_variant: augmented
+  gitlab_ci_library:
+    kind: ci
+    raw: data/raw/gitlab_ci_library
+    chunkers: [per_job, line_window]
+    main_chunker: per_job
+    graph_variants: [exact, augmented]
+    arm_graph_variant: exact
+
+arms:
+  bm25:
+    tools: [search, fetch]
+    max_tool_calls: 1
+    retriever: lexical
+  a:
+    tools: [search, fetch]
+    max_tool_calls: 1
+    retriever: vector
+  b:
+    tools: [search, fetch]
+    max_tool_calls: 5
+    retriever: vector
+  c:
+    tools: [graph_search, expand, fetch]
+    max_tool_calls: 1
+  d:
+    tools: [graph_search, expand, fetch]
+    max_tool_calls: 5
+  # To run the augmented graph variant, copy this file and set
+  # corpora.<name>.arm_graph_variant: augmented. The arm name stays c/d;
+  # graph_variant is a result-row column, not a new arm.
+  s:
+    tools: [resolve, fetch]
+    max_tool_calls: 5
+    structured: true
+
+per_corpus_arms:
+  graphrag_bench_novel: [bm25, a, b, c, d]
+  multihop_rag: [bm25, a, b, c, d]
+  gitlab_ci_library: [bm25, a, b, c, d, s]

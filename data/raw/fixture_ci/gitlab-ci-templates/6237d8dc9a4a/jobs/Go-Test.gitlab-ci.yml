@@ -1,0 +1,23 @@
+# Job to run all tests for a go application. Results are output to console
+# by function, which includes total coverage (collected by GitLab). The
+# after_script also creates a junit and cobertura report for GitLab, as
+# well as an HTML report. These are creates in after_script so failure does
+# not fail the job.
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+go_test:
+  extends:
+    - .go_test
+    - .go_test_coverage
+  stage: test
+  needs:
+    - job: go_mod_download
+      optional: true
+  variables:
+    GO_COVER_PACKAGES: './...'
+  script:
+    - 'echo "go cover packages: $GO_COVER_PACKAGES"'
+    - go test -v -coverpkg="$GO_COVER_PACKAGES" -coverprofile=coverage.out -covermode=count ./... | tee tests.txt
+    - go tool cover -func coverage.out

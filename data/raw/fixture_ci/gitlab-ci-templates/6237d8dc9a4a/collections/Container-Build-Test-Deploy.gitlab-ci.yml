@@ -1,0 +1,41 @@
+# Collection to consolidate container build, lint, scan, and deploy.
+
+include:
+  - local: '/jobs/Container-Build.gitlab-ci.yml'
+  - local: '/jobs/Container-Deploy.gitlab-ci.yml'
+  - local: '/jobs/Container-Dive.gitlab-ci.yml'
+  - local: '/jobs/Container-Remove-Image.gitlab-ci.yml'
+  - local: '/jobs/Container-Scanning.gitlab-ci.yml'
+
+variables:
+  # Build to a temporary repository and tag in this collection.
+  TEMP_IMAGE_REPOSITORY: $CI_REGISTRY_IMAGE/tmp
+  TEMP_IMAGE_TAG: $CI_PIPELINE_ID
+  # Individual jobs use the repository/tags naming convention the matches
+  # that used by container_scanning for consistency.
+  CI_APPLICATION_REPOSITORY: $TEMP_IMAGE_REPOSITORY
+  CI_APPLICATION_TAG: $TEMP_IMAGE_TAG
+
+# Included from Container-Build.gitlab-ci.yml
+container_build:
+  needs:
+    - lint_container
+
+# Included from Container-Scanning.gitlab-ci.yml
+container_scanning:
+  needs:
+    - container_build
+
+# Included from Container-Deploy.gitlab-ci.yml
+.copy_image:
+  needs:
+    - container_scanning
+    - container_dive
+
+# Included from Container-Remove-Image.gitlab-ci.yml
+remove_image:
+  needs:
+    - deploy_branch
+    - job: deploy_tag
+      optional: true
+  allow_failure: true

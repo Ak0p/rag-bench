@@ -1,0 +1,101 @@
+# Base collection for any multi-platform container image project.
+# This creates child pipelines using the file `platform-image.gitlab-ci.yml`,
+# which includes the Container-Single-Arch-Base.gitlab-ci.yml collection.
+#
+# The image_build:parallel:matrix must be overridden to provide the platforms
+# to build for as shown below.
+
+include:
+  - local: '/collections/All-Projects.gitlab-ci.yml'
+  - local: '/collections/GitLab-Security-Scans.gitlab-ci.yml'
+  - local: '/templates/Copy-Image.gitlab-ci.yml'
+  - local: '/templates/Image-Tools.gitlab-ci.yml'
+
+variables:
+  # Image tag used for images built from the default branch.
+  DEFAULT_BASE_TAG: 'latest'
+  # Base image tag for images built from other branches.
+  BRANCH_BASE_TAG: $CI_COMMIT_REF_SLUG
+  # Image tag used for images built from a git tag.
+  VERSION_BASE_TAG: $CI_COMMIT_TAG
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+# Disable since SBOM generated in container image pipelines
+syft_sbom:
+  rules:
+    - when: never
+
+# This job must be overridden with parallel:matrix with variables as follows
+# or the child pipelines will fail. As many platforms as desired can be
+# provided and all will be combined automatically based on the job definition.
+#
+# parallel:
+#   matrix:
+#     - IMAGE_ARCH: amd64 (arch for the provided runner)
+#       IMAGE_OS: linux (OS for the provided runner)
+#       RUNNER_TAG: saas-linux-small-amd64 (tag for the runner)
+#     - IMAGE_ARCH: arm64
+#       IMAGE_OS: linux
+#       RUNNER_TAG: saas-linux-medium-arm64
+image_build:
+  stage: container-build
+  needs:
+    - lint_container
+  rules:
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID
+  trigger:
+    include: platform-image.gitlab-ci.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true
+
+deploy_branch_multi_platform:
+  extends:
+    - .image_tools
+  stage: container-deploy
+  needs:
+    - image_build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG
+      variables:
+        IMAGE_TAG: $DEFAULT_BASE_TAG
+    - if: ($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH) || $CI_MERGE_REQUEST_IID
+      variables:
+        IMAGE_TAG: $BRANCH_BASE_TAG
+  script:
+    - |
+      export PLATFORMS=$(yq e '.image_build.parallel.matrix[] | .IMAGE_OS + "/" + .IMAGE_ARCH' .gitlab-ci.yml | paste -sd, -)
+      if [ -z "$PLATFORMS" ]; then
+        echo "No platforms found, exiting." && exit 1
+      fi
+      echo "Target image $CI_REGISTRY_IMAGE:$IMAGE_TAG"
+      echo "Platforms: $PLATFORMS"
+    - >
+      manifest-tool
+      --username $CI_REGISTRY_USER
+      --password $CI_REGISTRY_PASSWORD
+      push from-args
+      --platforms "$PLATFORMS"
+      --template $CI_REGISTRY_IMAGE:$IMAGE_TAG-ARCH
+      --target $CI_REGISTRY_IMAGE:$IMAGE_TAG
+
+# Copies the multi-platform default image tag to a versioned tag
+deploy_tag_multi_platform:
+  extends:
+    - .copy_image
+  needs:
+    - deploy_branch_multi_platform
+  variables:
+    SOURCE_IMAGE_NAME: $CI_REGISTRY_IMAGE
+    SOURCE_IMAGE_TAG: $DEFAULT_BASE_TAG
+    DEST_IMAGE_NAME: $CI_REGISTRY_IMAGE
+    DEST_IMAGE_TAG: $VERSION_BASE_TAG
+  rules:
+    - if: $CI_COMMIT_TAG
+
+# Override to require the final tag image deploy.
+# Included from All-Projects.gitlab-ci.yml
+create_release:
+  needs:
+    - prepare_release
+    - deploy_tag_multi_platform

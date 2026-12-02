@@ -1,0 +1,11 @@
+# Collection to consolidate go application lint, build, test, and deploy.
+
+include:
+  - local: '/jobs/Go-Build.gitlab-ci.yml'
+  - local: '/jobs/Go-Deploy.gitlab-ci.yml'
+  - local: '/jobs/Go-Mod-Download.gitlab-ci.yml'
+  - local: '/jobs/Go-Mod-Tidy.gitlab-ci.yml'
+  - local: '/jobs/Go-Mod-Updates.gitlab-ci.yml'
+  - local: '/jobs/Go-Sbom.gitlab-ci.yml'
+  - local: '/jobs/Go-Test.gitlab-ci.yml'
+  - local: '/jobs/Go-Test-Race.gitlab-ci.yml'

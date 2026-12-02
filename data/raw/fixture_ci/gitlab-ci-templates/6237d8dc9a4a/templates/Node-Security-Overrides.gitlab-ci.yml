@@ -1,0 +1,26 @@
+# Node-specific overrides to apply to the GitLab-Security-Scans collection.
+# The GitLab-Security-Scans collection must be included or this file will
+# generate syntax errors for invalid job definitions.
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+dependency_scanning:
+  # Add build dependency so node_modules is scanned.
+  needs:
+    - npm_install
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+sast:
+  # Exclude all dependencies otherwise issues found in node_modules will be flagged.
+  needs: []
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+owasp_dependency_check:
+  #  Add build dependency so node_modules is scanned.
+  needs:
+    - npm_install
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+osv_scanner:
+  variables:
+    # Set global config file for Node projects
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/OSV-Scanner/node-osv-scanner.toml

@@ -1,0 +1,14 @@
+# Job to lint all Linux shell scripts in the project.
+
+lint_sh:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/shellcheck:v0.11.0@sha256:fdaef0824d98d47535ab87330ae97533d966812a7d0443df9f495f508bc0c9e8
+    entrypoint: ['']
+  stage: lint
+  needs: []
+  allow_failure: true
+  rules:
+    - exists:
+        - '**/*.sh'
+  script:
+    - find . -type f -name "*.sh" -exec shellcheck {} +

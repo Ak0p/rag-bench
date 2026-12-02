@@ -1,0 +1,69 @@
+# Create a project risk report with the Socket CLI and applies known approvals.
+# By default, this job runs only on merge request pipelines where the project's
+# package-lock.json file has changed.
+#
+# The following variables are required:
+#  SOCKET_SECURITY_API_KEY - A Socket.dev API key for your organization.
+#    This token must have the scopes: dependencies, full-scans, packages,
+#    report, repo (at least list, create, update), security-policy:read.
+#  SOCKET_ORG_NAME - Org name for the account associated with the token.
+#  SOCKET_TARGET - The target to be analyzed (defaults to `.`).
+# The following variables may be specified to customize the job:
+#  EXCEPTION_POLICY_URL - The URL of the Socket exception policy if one does
+#    not exist in the project root.
+#  SOCKET_REPORT_LEVEL - The Socket minimum report level to report on, which
+#    includes higher level alerts (ignore < monitor < warn (default) < error).
+#    These are based on your organization's Socket security policy settings.
+#  SOCKET_REPORTER_ENABLED - Forces the job to always run.
+#  SOCKET_REPORTER_DISABLED - Forces the job to never run.
+
+gitlab_socket_reporter:
+  image: registry.gitlab.com/gitlab-ci-utils/gitlab-socket-reporter:0.8.7@sha256:64b579998a691bea77407351874abf744928c38a4c4ed4271af7ccf9ea7fff68
+  needs: []
+  stage: test
+  allow_failure: true
+  rules:
+    - if: $SOCKET_REPORTER_DISABLED
+      when: never
+    - if: $SOCKET_REPORTER_ENABLED
+    - if: $CI_MERGE_REQUEST_IID
+      changes:
+        - package-lock.json
+  retry:
+    max: 1
+  timeout: 10m
+  variables:
+    SOCKET_EXCEPTION_POLICY_FILENAME: socket-exception-policy.json
+    SOCKET_REPORT_LEVEL: warn
+    SOCKET_TARGET: '.'
+    EXCEPTION_POLICY_URL: https://gitlab.com/gitlab-ci-utils/gitlab-socket-reporter/-/raw/main/socket-exception-policy.json
+  script:
+    - |
+      echo "Socket org name: $SOCKET_ORG_NAME"
+      echo "Socket report level: $SOCKET_REPORT_LEVEL"
+    - >
+      socket scan create --json
+      --repo=$CI_PROJECT_NAME
+      --branch=$CI_COMMIT_REF_SLUG
+      --org $SOCKET_ORG_NAME $SOCKET_TARGET > scan.json
+    - >
+      socket scan report --json
+      --org $SOCKET_ORG_NAME
+      --reportLevel $SOCKET_REPORT_LEVEL
+      --fold none
+      $(jq -r '.data.id' scan.json) > socket-report.json || echo "Socket report: unhealthy"
+    # If there is no local exception policy, get default from the preceding variable
+    - |
+      if [ ! -f "$SOCKET_EXCEPTION_POLICY_FILENAME" ]; then
+        echo "Using Socket exception policy file: $EXCEPTION_POLICY_URL"
+        wget -q -O "$SOCKET_EXCEPTION_POLICY_FILENAME" "$EXCEPTION_POLICY_URL" || echo "Error downloading file: $EXCEPTION_POLICY_URL"
+      fi
+    - >
+      gsr
+      --socket-report socket-report.json
+      --exception-policy "$SOCKET_EXCEPTION_POLICY_FILENAME"
+  artifacts:
+    when: always
+    paths:
+      - scan.json
+      - socket-report.json

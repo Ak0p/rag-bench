@@ -1,0 +1,35 @@
+# Job using Dive to analyze efficiency of a Docker image.
+# See https://github.com/wagoodman/dive.
+# The variables CI_APPLICATION_REPOSITORY and CI_APPLICATION_TAG must
+# specify the location of the image to be analyzed. This naming convention
+# matches that used by container_scanning for consistency. If the analyzed
+# image is in a different registry, the values of SOURCE_REGISTRY,
+# SOURCE_REGISTRY_USER, and SOURCE_REGISTRY_PASSWORD may need to be overridden.
+
+include:
+  - local: '/templates/Image-Tools.gitlab-ci.yml'
+
+container_dive:
+  extends:
+    - .image_tools
+  stage: container-test
+  variables:
+    GIT_STRATEGY: none
+    SOURCE_REGISTRY_USER: $CI_REGISTRY_USER
+    SOURCE_REGISTRY_PASSWORD: $CI_REGISTRY_PASSWORD
+    SOURCE_REGISTRY: $CI_REGISTRY
+    # Defaults match GitLab container_scanning convention.
+    SOURCE_IMAGE_NAME: $CI_APPLICATION_REPOSITORY
+    SOURCE_IMAGE_TAG: $CI_APPLICATION_TAG
+  allow_failure: true
+  needs:
+    - container_build
+  script:
+    - |
+      dive --version
+      SOURCE_IMAGE="$SOURCE_IMAGE_NAME:$SOURCE_IMAGE_TAG"
+      echo "SOURCE_IMAGE: $SOURCE_IMAGE"
+      echo "SOURCE_REGISTRY: $SOURCE_REGISTRY"
+      printf '%s' "$SOURCE_REGISTRY_PASSWORD" | crane auth login -u "$SOURCE_REGISTRY_USER" --password-stdin "$SOURCE_REGISTRY"
+    - crane pull "$SOURCE_IMAGE" archive.tar --format=legacy
+    - dive --source docker-archive archive.tar

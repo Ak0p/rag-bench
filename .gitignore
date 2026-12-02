@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.uv/
+.DS_Store
+
+# Generated artefacts. The raw fixture two CI repos and the ten text documents
+# are intentionally committed: the test suite must run offline.
+data/processed/
+results/*
+!results/.gitkeep

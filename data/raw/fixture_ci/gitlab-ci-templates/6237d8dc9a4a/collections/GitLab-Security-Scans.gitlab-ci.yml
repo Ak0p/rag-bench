@@ -1,0 +1,188 @@
+# Collection to run GitLab dependency scanning, license management,
+# SAST, and secret detection jobs.
+#
+# Includes the job syft_sbom to create and upload an SBOM report for any cases
+# not otherwise covered by Gemnasium, including an empty SBOM, which satisfies
+# a license scanning result policy.
+
+include:
+  - template: 'Security/Dependency-Scanning.gitlab-ci.yml'
+  - template: 'Jobs/SAST.gitlab-ci.yml'
+  - template: 'Jobs/Secret-Detection.gitlab-ci.yml'
+  - local: '/jobs/Json-Schema-Secure.gitlab-ci.yml'
+  - local: '/jobs/OSV-Scanner.gitlab-ci.yml'
+  - local: '/jobs/OWASP-Dependency-Check.gitlab-ci.yml'
+  - local: '/jobs/SAST-Powershell.gitlab-ci.yml'
+  - local: '/jobs/Syft.gitlab-ci.yml'
+  - local: '/jobs/Trivy.gitlab-ci.yml'
+
+variables:
+  GITLAB_ADVANCED_SAST_ENABLED: 'true'
+
+# The overrides below are all included to save artifacts and run on tag pipelines until GitLab
+# issue https://gitlab.com/gitlab-org/gitlab/-/issues/225797 is fixed.  Only overrides required
+# for Node.js projects for the included templates are specified.
+
+# Included from Dependency-Scanning.gitlab-ci.yml
+dependency_scanning:
+  artifacts:
+    # Revert to previous behavior where artifacts are available to all since
+    # projects are open source or private.
+    access: 'all'
+
+# Included from Dependency-Scanning.gitlab-ci.yml
+.cyclonedx-reports:
+  artifacts:
+    # Revert to previous behavior where artifacts are available to all since
+    # projects are open source or private.
+    access: 'all'
+    # Save dependency and SBOM reports if applicable.
+    paths:
+      - 'gl-dependency-scanning-report.json'
+      - '**/gl-sbom-*.cdx.json'
+
+# Included from Dependency-Scanning.gitlab-ci.yml
+gemnasium-dependency_scanning:
+  # Exclude all dependencies, not used
+  needs: []
+  rules:
+    - if: $DEPENDENCY_SCANNING_DISABLED == 'true' || $DEPENDENCY_SCANNING_DISABLED == '1'
+      when: never
+    - if: $DS_EXCLUDED_ANALYZERS =~ /gemnasium([^-]|$)/
+      when: never
+    - if: ($CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID) &&
+          $GITLAB_FEATURES =~ /\bdependency_scanning\b/ &&
+          $CI_GITLAB_FIPS_MODE == "true"
+      exists: !reference [.gemnasium-shared-rule, exists]
+      variables:
+        DS_IMAGE_SUFFIX: '-fips'
+        DS_REMEDIATE: 'false'
+    - if: ($CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID) &&
+          $GITLAB_FEATURES =~ /\bdependency_scanning\b/
+      exists: !reference [.gemnasium-shared-rule, exists]
+
+# Included from SAST.gitlab-ci.yml
+sast:
+  artifacts:
+    # Revert to previous behavior where artifacts are available to all since
+    # projects are open source or private.
+    access: 'all'
+
+# Included from SAST.gitlab-ci.yml
+gitlab-advanced-sast:
+  tags:
+    - saas-linux-medium-amd64
+  needs: []
+  rules:
+    - if: $SAST_DISABLED == 'true' || $SAST_DISABLED == '1'
+      when: never
+    - if: $SAST_EXCLUDED_ANALYZERS =~ /gitlab-advanced-sast/
+      when: never
+    - if: $GITLAB_ADVANCED_SAST_ENABLED != 'true' && $GITLAB_ADVANCED_SAST_ENABLED != '1'
+      when: never
+    - if: ($CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID) &&
+          $GITLAB_FEATURES =~ /\bsast_advanced\b/
+      exists:
+        - '**/*.py'
+        - '**/*.go'
+        - '**/*.java'
+        - '**/*.jsp'
+        - '**/*.js'
+        - '**/*.jsx'
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.cjs'
+        - '**/*.mjs'
+        - '**/*.cs'
+        - '**/*.rb'
+        - '**/*.php'
+
+# Included from SAST.gitlab-ci.yml
+semgrep-sast:
+  variables:
+    SAST_ANALYZER_IMAGE: registry.gitlab.com/gitlab-ci-utils/gitlab-semgrep-plus:11.8.0@sha256:cff39d1f41ed407de75b0bac52408628a237ecf469ec18ea5049ac19cac2ace4
+  rules:
+    - if: $SAST_DISABLED == 'true' || $SAST_DISABLED == '1'
+      when: never
+    - if: $SAST_EXCLUDED_ANALYZERS =~ /semgrep/
+      when: never
+    # Override default GitLab job rules to run even when advanced SAST runs,
+    # for comparison.
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID
+      exists:
+        - '**/*.py'
+        - '**/*.js'
+        - '**/*.jsx'
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.cjs'
+        - '**/*.mjs'
+        - '**/*.c'
+        - '**/*.cc'
+        - '**/*.cpp'
+        - '**/*.c++'
+        - '**/*.cp'
+        - '**/*.cxx'
+        - '**/*.h'
+        - '**/*.hpp'
+        - '**/*.go'
+        - '**/*.java'
+        - '**/*.cs'
+        - '**/*.scala'
+        - '**/*.sc'
+        - '**/*.php'
+        - '**/*.swift'
+        - '**/*.m'
+        - '**/*.rb'
+        - '**/*.kt'
+        - '**/*.properties'
+        - '**/application*.yml'
+        - '**/bootstrap*.yml'
+        - '**/application*.yaml'
+        - '**/bootstrap*.yaml'
+
+# Included from Secret-Detection.gitlab-ci.yml
+.secret-analyzer:
+  artifacts:
+    # Revert to previous behavior where artifacts are available to all since
+    # projects are open source or private.
+    access: 'all'
+
+# Included from Secret-Detection.gitlab-ci.yml
+# Resolve MR issues (#165) and simplify override logic by always running a full scan
+secret_detection:
+  needs: []
+  rules:
+    - if: $SECRET_DETECTION_DISABLED == 'true' || $SECRET_DETECTION_DISABLED == '1'
+      when: never
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+# Only run on schedule pipelines on protected refs.
+owasp_dependency_check:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'schedule' && $CI_COMMIT_REF_PROTECTED == 'true'
+      variables:
+        ODC_ADDITIONAL_ARGS: '--ossIndexUsername $OSS_INDEX_USERNAME --ossIndexPassword $OSS_INDEX_PASSWORD'
+
+# Included from Syft.gitlab-ci.yml
+# Generate an SBOM for cases where Gemnasium does not find dependencies.
+syft_sbom:
+  rules:
+    # If any of of these files exist, Gemnasium will be run and create an SBOM
+    - exists: !reference [.gemnasium-shared-rule, exists]
+      when: never
+    # If any of of these files exist, Gemnasium-maven will be run and create an SBOM
+    - exists: !reference [.gemnasium-maven-shared-rule, exists]
+      when: never
+    # If any of of these files exist, Gemnasium-python will be run and create an SBOM
+    - exists: !reference [.gemnasium-python-shared-rule, exists]
+      when: never
+    # Otherwise, run Syft to create sn SBOM, even if empty
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG || $CI_MERGE_REQUEST_IID
+
+# Included from Trivy.gitlab-ci.yml
+# Only run Trivy if enabled.
+trivy_fs:
+  rules:
+    - if: $TRIVY_FS_ENABLED == 'true'

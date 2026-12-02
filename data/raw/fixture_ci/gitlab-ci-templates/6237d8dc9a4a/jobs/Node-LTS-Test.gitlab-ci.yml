@@ -1,0 +1,22 @@
+# Job for testing node applications.  Assumes:
+#   - Code coverage analysis is performed, and results are saved as artifacts
+#   - Junit reporter is configured with the default report name (junit.xml)
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+node_lts_test:
+  extends:
+    - .node_test
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    expose_as: 'Node Test Coverage Report'
+    paths:
+      - coverage/
+    reports:
+      junit: junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    expire_in: 30 days

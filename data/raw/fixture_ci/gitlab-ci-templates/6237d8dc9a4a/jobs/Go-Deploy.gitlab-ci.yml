@@ -1,0 +1,30 @@
+# Job to deploy go binaries to the GitLab generic package registry. Will run if
+# either build job runs and a tag pipeline, and uploads all available binaries.
+#  GO_BIN_DIR: the directory to output the binary files
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+go_deploy:
+  extends:
+    - .go
+  image: registry.gitlab.com/gitlab-ci-utils/curl-jq:5.0.2@sha256:b564745b6cb0a95f8fdbe82cfadb7b1dcaee43b45552c264138dbfe0999dde24
+  stage: deploy
+  variables:
+    # See https://docs.gitlab.com/ee/user/packages/generic_packages/#publish-a-package-file
+    PACKAGE_REGISTRY_URL: '$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$CI_PROJECT_NAME'
+  needs:
+    - job: go_build
+      optional: true
+    - job: go_build_multi
+      optional: true
+  rules:
+    # Deploy if tag pipeline and at least one build job was executed
+    - if: ($GO_BUILD_CURRENT || $GO_BUILD_MULTI) && $CI_COMMIT_TAG
+  script:
+    - cd $GO_BIN_DIR
+    - |
+      for FILE in *; do
+        echo "Deploying: $FILE";
+        curl --fail-with-body --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file ${FILE} ${PACKAGE_REGISTRY_URL}/${CI_COMMIT_TAG}/${FILE};
+      done

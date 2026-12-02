@@ -1,0 +1,32 @@
+{
+  "corpus": "fixture_ci",
+  "repos": [
+    {
+      "name": "gitlab-ci-utils/gitlab-ci-templates",
+      "slug": "gitlab-ci-templates",
+      "project_id": 11480893,
+      "commit": "6237d8dc9a4a0b2235bcf0336aeea8f78babbcc1",
+      "ref": "54.0.1",
+      "entry": ".gitlab-ci.yml",
+      "dest": "gitlab-ci-templates/6237d8dc9a4a"
+    },
+    {
+      "name": "gitlab-ci-utils/gitlab-pipeline-timeline",
+      "slug": "gitlab-pipeline-timeline",
+      "project_id": 39891714,
+      "commit": "ca47418ed409ebfaec5af8e994ffd77557e34c3b",
+      "ref": "main",
+      "entry": ".gitlab-ci.yml",
+      "dest": "gitlab-pipeline-timeline/ca47418ed409"
+    }
+  ],
+  "project_map": {
+    "gitlab-ci-utils/gitlab-ci-templates": {
+      "slug": "gitlab-ci-templates",
+      "commit": "6237d8dc9a4a0b2235bcf0336aeea8f78babbcc1",
+      "tags": {
+        "54.0.1": "6237d8dc9a4a0b2235bcf0336aeea8f78babbcc1"
+      }
+    }
+  }
+}

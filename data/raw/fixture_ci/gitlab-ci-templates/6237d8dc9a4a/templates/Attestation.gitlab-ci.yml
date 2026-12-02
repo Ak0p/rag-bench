@@ -1,0 +1,7 @@
+# Template to enables artifact attestation for a job. This must be `extend`ed
+# in each applicable job.
+# See https://docs.gitlab.com/ee/ci/runners/configure_runners.html#artifact-attestation.
+
+.attestation:
+  variables:
+    RUNNER_GENERATE_ARTIFACTS_METADATA: 'true'

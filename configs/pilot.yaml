@@ -1,0 +1,65 @@
+name: pilot
+description: >
+  Offline plumbing pilot: 2 pinned GitLab CI repositories plus a 10-document
+  text fixture, 20 span-annotated queries, 6 arms, 2 seeds. The mock LLM is
+  deterministic; the numbers prove the machinery, not the research hypothesis.
+
+paths:
+  processed: data/processed
+  results: results
+
+embedding:
+  kind: fixture
+  dimension: 256
+
+graph:
+  semantic_threshold: 0.55
+  semantic_top_k: 3
+  llm_concept_edges: false
+
+context_budget_tokens: 1200
+seeds: [0, 1]
+
+corpora:
+  fixture_ci:
+    kind: ci
+    raw: data/raw/fixture_ci
+    chunkers: [per_job, line_window]
+    main_chunker: per_job
+    graph_variants: [exact, augmented]
+    arm_graph_variant: exact
+  fixture_text:
+    kind: text
+    raw: data/raw/fixture_text
+    chunkers: [line_window]
+    main_chunker: line_window
+    graph_variants: [exact, augmented]
+    arm_graph_variant: augmented
+
+arms:
+  bm25:
+    tools: [search, fetch]
+    max_tool_calls: 1
+    retriever: lexical
+  a:
+    tools: [search, fetch]
+    max_tool_calls: 1
+    retriever: vector
+  b:
+    tools: [search, fetch]
+    max_tool_calls: 5
+    retriever: vector
+  c:
+    tools: [graph_search, expand, fetch]
+    max_tool_calls: 1
+  d:
+    tools: [graph_search, expand, fetch]
+    max_tool_calls: 5
+  s:
+    tools: [resolve, fetch]
+    max_tool_calls: 5
+    structured: true
+
+per_corpus_arms:
+  fixture_ci: [bm25, a, b, c, d, s]
+  fixture_text: [bm25, a, b, c, d]

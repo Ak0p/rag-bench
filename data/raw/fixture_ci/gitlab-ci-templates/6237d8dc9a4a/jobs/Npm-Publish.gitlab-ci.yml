@@ -1,0 +1,60 @@
+# Publish an NPM package via CI. The npm_publish job assumes variable
+# NPM_TOKEN is defined with the authentication token. The npm_publish_trusted
+# and npm_publish_trusted_staged jobs assume trusted publishing is enabled for
+# the package. Also includes job tag_version_check to confirm that the
+# package.json version matches the current git tag before publishing.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+tag_version_check:
+  image: registry.gitlab.com/gitlab-ci-utils/curl-jq:5.0.2@sha256:b564745b6cb0a95f8fdbe82cfadb7b1dcaee43b45552c264138dbfe0999dde24
+  stage: pre-deploy
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs: []
+  script:
+    - PACKAGE_VERSION=$(jq -r '.version' package.json)
+    - |
+      if [ $CI_COMMIT_TAG != $PACKAGE_VERSION ]; then
+        echo "package.json version ($PACKAGE_VERSION) does not match git tag ($CI_COMMIT_TAG)" && exit 1;
+      fi
+
+npm_publish:
+  extends:
+    - .node
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_TAG && $NPM_PUBLISH_TRUSTED != 'true' && $NPM_PUBLISH_TRUSTED_STAGED != 'true'
+  environment:
+    name: production
+    deployment_tier: production
+  # Required to authenticate to Sigstore to publish with provenance
+  id_tokens:
+    SIGSTORE_ID_TOKEN:
+      aud: sigstore
+  script:
+    - npm config set //registry.npmjs.org/:_authToken ${NPM_TOKEN}
+    - npm publish --provenance --access public
+
+npm_publish_trusted:
+  extends:
+    - npm_publish
+  rules:
+    - if: $CI_COMMIT_TAG && $NPM_PUBLISH_TRUSTED == 'true' && $NPM_PUBLISH_TRUSTED_STAGED != 'true'
+  id_tokens:
+    NPM_ID_TOKEN:
+      aud: 'npm:registry.npmjs.org'
+  script:
+    - node -v && npm -v
+    # Trusted publishing defaults to --provenance
+    - npm publish
+
+npm_publish_trusted_staged:
+  extends:
+    - npm_publish_trusted
+  rules:
+    - if: $CI_COMMIT_TAG && $NPM_PUBLISH_TRUSTED_STAGED == 'true'
+  script:
+    - node -v && npm -v
+    - npm stage publish

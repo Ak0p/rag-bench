@@ -1,0 +1,24 @@
+# Job performing npm ci and saves as artifacts for subsequent jobs.
+# For details on "npm ci" vs "npm install" see https://docs.npmjs.com/cli/ci.html
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+npm_install:
+  extends:
+    - .node
+  stage: .pre
+  needs: []
+  cache:
+    key: $CI_PROJECT_NAME-npm
+    paths:
+      - .npm/
+  variables:
+    NPM_CONFIG_PREFER_OFFLINE: 'true'
+    NPM_CONFIG_AUDIT: 'false'
+  script:
+    - npm ci --cache .npm
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - node_modules/

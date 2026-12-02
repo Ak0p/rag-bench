@@ -1,0 +1,43 @@
+# Job to lint all go files in the project using golangci-lint. Uses default
+# configuration file if no project-specific configuration is found.
+#  CONFIG_FILE_LINK: The URL of the default configuration file to use if none
+#                    is present.
+#  LINT_GO_CLI_ARGS: Optional golangci-lint CLI arguments, see details at
+#                    https://golangci-lint.run/usage/configuration/#command-line-options.
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+lint_go:
+  extends:
+    - .go_tools
+  stage: lint
+  needs: []
+  variables:
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/Linters/.golangci.yml
+  rules:
+    - exists:
+        - '**/*.go'
+  before_script:
+    # Use default .golangci.yml file if it does not exist
+    - |
+      if [ ! -f .golangci.yml ]; then
+        echo "Using config file: $CONFIG_FILE_LINK"
+        wget -q $CONFIG_FILE_LINK
+      fi
+  script:
+    - |
+      golangci-lint --version
+      echo "Additional CLI args: $LINT_GO_CLI_ARGS"
+    # Write the code coverage report to gl-code-quality-report.json
+    - golangci-lint run --output.code-climate.path=gl-code-quality-report.json $LINT_GO_CLI_ARGS
+  after_script:
+    # Print linting issues to stdout in the format: path/to/file:line description
+    - cat gl-code-quality-report.json | jq -r '.[] | "\(.location.path):\(.location.lines.begin) \(.description)"'
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+    paths:
+      - gl-code-quality-report.json
+  allow_failure: true

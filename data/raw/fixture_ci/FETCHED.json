@@ -1,0 +1,18 @@
+{
+  "corpus": "fixture_ci",
+  "fetched_at_unix": 1796215658,
+  "repos": [
+    {
+      "name": "gitlab-ci-utils/gitlab-ci-templates",
+      "commit": "6237d8dc9a4a0b2235bcf0336aeea8f78babbcc1",
+      "ref": "54.0.1",
+      "dest": "gitlab-ci-templates/6237d8dc9a4a"
+    },
+    {
+      "name": "gitlab-ci-utils/gitlab-pipeline-timeline",
+      "commit": "ca47418ed409ebfaec5af8e994ffd77557e34c3b",
+      "ref": "main",
+      "dest": "gitlab-pipeline-timeline/ca47418ed409"
+    }
+  ]
+}

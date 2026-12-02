@@ -1,0 +1,40 @@
+# Jobs to create an SBOM for a go project.
+#  SBOM_TYPE: The project type, one of 'app', 'bin', 'mod'. See documentation
+#    at https://github.com/CycloneDX/cyclonedx-gomod#usage for full details.
+#  SBOM_ARGS: Can pass any CLI args, but primarily intended to point -main
+#    to the main package for app SBOMs. Defaults to main in the cwd.
+#  SBOM_PATH: Module or binary path, added to end of command.
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+go_sbom:
+  extends:
+    - .go_tools
+  stage: test
+  variables:
+    SBOM_TYPE: 'app'
+    SBOM_ARGS: '-main=./'
+  needs:
+    - job: go_mod_download
+      optional: true
+  rules:
+    - exists:
+        - '**/go.sum'
+  script:
+    - |
+      echo "cyclonedx-gomod version:"
+      cyclonedx-gomod version
+      echo "SBOM type: $SBOM_TYPE"
+      echo "SBOM args: $SBOM_ARGS"
+      echo "SBOM path: $SBOM_PATH"
+    - cyclonedx-gomod $SBOM_TYPE $SBOM_ARGS -json=true -licenses=true -output=sbom.json $SBOM_PATH
+  after_script:
+    # Add artificial metrics report to collect release evidence
+    - echo 'go_sbom run' > metrics.txt
+  artifacts:
+    paths:
+      - sbom.json
+    reports:
+      # Add artificial metrics report to collect release evidence
+      metrics: metrics.txt

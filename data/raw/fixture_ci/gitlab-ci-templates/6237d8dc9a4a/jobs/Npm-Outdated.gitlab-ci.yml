@@ -1,0 +1,15 @@
+# Job using npm outdated to check for out of date modules.
+# If a Renovate config file is found, only run on schedule and do not allow
+# failure. If no Renovate config file is found, also run on other pipelines
+# and allow failure (.schedule_pass_without_renovate).
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+npm_outdated:
+  extends:
+    - .node
+  stage: test
+  allow_failure: true
+  script:
+    - npm outdated

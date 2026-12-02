@@ -1,0 +1,54 @@
+# GitLab's `container_scanning` template with overrides for the image:tag and
+# stage used in these templates, and to update the resulting reports to reflect
+# the final image name and tag.
+# The report post-processing can be disabled by setting variable
+# `DISABLE_CS_IMAGE_RENAME=true`.
+
+include:
+  - template: 'Security/Container-Scanning.gitlab-ci.yml'
+
+container_scanning:
+  stage: container-test
+  rules:
+    - if: $CONTAINER_SCANNING_DISABLED == 'true' || $CONTAINER_SCANNING_DISABLED == '1'
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        IMAGE_TAG: 'latest'
+    - if: $CI_COMMIT_BRANCH || $CI_MERGE_REQUEST_IID
+      variables:
+        IMAGE_TAG: $CI_COMMIT_REF_SLUG
+    - if: $CI_COMMIT_TAG
+      variables:
+        IMAGE_TAG: $CI_COMMIT_TAG
+  variables:
+    CS_REPORTS_GLOB: 'gl-*report*.json'
+  after_script:
+    # Post-process reports to convert temp image name/tag to final image name/tag.
+    - |
+      if [ "$DISABLE_CS_IMAGE_RENAME" = "true" ]; then exit; fi
+
+      echo Updating reports to convert "${TEMP_IMAGE_REPOSITORY}:${TEMP_IMAGE_TAG}" to "${CI_REGISTRY_IMAGE}:${IMAGE_TAG}"
+      # Update complete image with tag first, then image/tag alone to avoid double replacement
+      sed -i "s|${TEMP_IMAGE_REPOSITORY}:${TEMP_IMAGE_TAG}|${CI_REGISTRY_IMAGE}:${IMAGE_TAG}|g" $CS_REPORTS_GLOB
+      sed -i "s|${TEMP_IMAGE_REPOSITORY}|${CI_REGISTRY_IMAGE}|g" $CS_REPORTS_GLOB
+      sed -i "s|${TEMP_IMAGE_TAG}|${IMAGE_TAG}|g" $CS_REPORTS_GLOB
+
+      # SBOM has URL encoded value in purl, and since a URL should only need to encode "/"
+      sed -i "s|$( \
+        echo $TEMP_IMAGE_REPOSITORY | sed "s|/|%2F|g" \
+      )|$( \
+        echo $CI_REGISTRY_IMAGE | sed "s|/|%2F|g" \
+      )|g" $CS_REPORTS_GLOB
+
+      # The purl uses the value after the last "/" in the image name as the name,
+      # but may be a sub-repository.
+      sed -i "s|pkg:oci/$( \
+        basename $TEMP_IMAGE_REPOSITORY \
+      )|pkg:oci/$( \
+        basename $CI_REGISTRY_IMAGE \
+      )|g" $CS_REPORTS_GLOB
+  # Revert to previous behavior where artifacts are available to all since
+  # projects are open source or private.
+  artifacts:
+    access: 'all'

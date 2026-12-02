@@ -1,0 +1,23 @@
+# Job to lint all YAML in the project. Uses default yamllint
+# configuration file if no project-specific configuration is found.
+
+include:
+  - local: '/templates/Python.gitlab-ci.yml'
+
+lint_yaml:
+  extends:
+    - .python
+  stage: lint
+  variables:
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/Linters/.yamllint.yml
+  needs: []
+  before_script:
+    # If none of the three default config file names exist, get default
+    # file from the config-files project.
+    - |
+      if [ ! -f .yamllint ] && [ ! -f .yamllint.yml ] && [ ! -f .yamllint.yaml ]; then
+        echo "Using config file: $CONFIG_FILE_LINK"
+        wget -q $CONFIG_FILE_LINK
+      fi
+  script:
+    - yamllint .

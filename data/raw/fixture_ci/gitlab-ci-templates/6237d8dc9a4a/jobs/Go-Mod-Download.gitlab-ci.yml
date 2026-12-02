@@ -1,0 +1,27 @@
+# Job to download all dependencies and save as artifacts for subsequent jobs.
+# Job only runs if a go.sum file exists. For details see
+# https://go.dev/ref/mod#go-mod-download.
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+go_mod_download:
+  extends:
+    - .go
+  stage: .pre
+  needs: []
+  rules:
+    - exists:
+        - '**/go.sum'
+  before_script:
+    # Required since this is set as GOPATH
+    - mkdir -p .go
+  script:
+    - go mod download
+  cache:
+    key: $CI_PROJECT_NAME-go
+    paths:
+      - .go/pkg/mod/
+  artifacts:
+    paths:
+      - .go/pkg/mod/

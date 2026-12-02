@@ -1,0 +1,54 @@
+# Job to build and push a container image using kaniko.
+# The variables CI_APPLICATION_REPOSITORY and CI_APPLICATION_TAG must
+# specify the destination of the image. This naming convention matches
+# that used by container_scanning for consistency. The following
+# variables are optional (both default to not set):
+#   KANIKO_USE_DEPENDENCY_PROXY - If "true" then the GitLab Dependency Proxy
+#     will be setup as a registry mirror, so for any images downloads kaniko
+#     will try it first, then revert to Docker hub if the image cannot be
+#     retrieved. This is recommended to avoid Docker pull rate limits.
+#     For additional information see
+#     https://about.gitlab.com/blog/2025/03/24/prepare-now-docker-hub-rate-limits-will-impact-gitlab-ci-cd/.
+#   KANIKO_USE_VIRTUAL_REGISTRY - If "true" then the GitLab virtual registry
+#     specified in VIRTUAL_REGISTRY_PREFIX will be setup as a registry
+#     mirror. The virtual registry takes priority over the dependency proxy
+#     if both are enabled.
+#   VIRTUAL_REGISTRY_PREFIX: The template includes a placeholder value to
+#     ensure the .docker/config.json file is valid, but must be overridden
+#     with the actual virtual registry for use.
+#   KANIKO_CLI_ARGS: Can be used to specify any additional kaniko CLI
+#     arguments, for example to set a `--build-arg` set it to
+#     '--build-arg BASE_IMAGE=alpine'. Multiple arguments can be included.
+
+include:
+  - local: '/templates/Container-Registry-Credentials.gitlab-ci.yml'
+
+variables:
+  DOCKERFILE: 'Dockerfile'
+
+container_build:
+  stage: container-build
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/kaniko:v1.25.19-debug@sha256:7795cec509a50a71378cc2c365f55c555ee3a05834d8eb1cd2552df5e66d44d8
+    entrypoint: ['']
+  variables:
+    REGISTRY_CREDENTIAL_DIRECTORY: '/kaniko/.docker'
+  script:
+    - !reference [.container_registry_credentials, create_file]
+    - |
+      if [ "$KANIKO_USE_VIRTUAL_REGISTRY" = "true" ]; then
+        export KANIKO_REGISTRY_MIRROR="--registry-mirror VIRTUAL_REGISTRY_PREFIX"
+      elif [ "$KANIKO_USE_DEPENDENCY_PROXY" = "true" ]; then
+        export KANIKO_REGISTRY_MIRROR="--registry-mirror $CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX"
+      fi
+    - |
+      echo "Dockerfile: $DOCKERFILE"
+      echo "Image: $CI_APPLICATION_REPOSITORY:$CI_APPLICATION_TAG"
+      echo "Kaniko CLI Args: $KANIKO_CLI_ARGS"
+      echo "Kaniko registry mirror: ${KANIKO_REGISTRY_MIRROR}"
+    - >
+      /kaniko/executor
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$DOCKERFILE"
+      --destination "$CI_APPLICATION_REPOSITORY:$CI_APPLICATION_TAG"
+      $KANIKO_REGISTRY_MIRROR $KANIKO_CLI_ARGS

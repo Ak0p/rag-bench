@@ -1,0 +1,31 @@
+# Job using cloc to count lines of code. Artifact is JSON file
+# with results (code/comments by language). Also converts JSON
+# file to metrics report with LOC by language.
+
+code_count:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/cloc:3.0.3@sha256:6f608755b97e80fe799c082449c2323b169937d53c812c8d52d0133ac91a768b
+    entrypoint: ['']
+  stage: test
+  needs: []
+  variables:
+    CLOC_NOT_MATCH_FILES: 'package-lock.json'
+  script:
+    - |
+      echo "cloc version: $(cloc --version)"
+      echo "cloc not match files: $CLOC_NOT_MATCH_FILES"
+      echo "cloc CLI args: $CLOC_CLI_ARGS"
+    - cloc --not-match-f="$CLOC_NOT_MATCH_FILES" $CLOC_CLI_ARGS .
+    - cloc --json --report-file=code-count.json --not-match-f="$CLOC_NOT_MATCH_FILES" $CLOC_CLI_ARGS .
+  after_script:
+    # Create metrics report for code metrics as well as release artifacts.
+    # Get keys from JSON, format as "sloc{key} code", and remove the sum and header lines.
+    - >
+      cat code-count.json |
+      jq -r 'keys[] as $k | "sloc{language=\"\($k)\"} \(.[$k] | .code)"' |
+      sed '/^.*{language="\(SUM\|header\)"}.*$/d' > metrics.txt
+  artifacts:
+    paths:
+      - code-count.json
+    reports:
+      metrics: metrics.txt

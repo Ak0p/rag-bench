@@ -1,0 +1,18 @@
+# Job to remove a tagged image.
+# The variables CI_APPLICATION_REPOSITORY and CI_APPLICATION_TAG must
+# specify the image to be removed. This naming convention matches
+# that used by container_scanning for consistency.
+
+include:
+  - local: '/templates/Image-Tools.gitlab-ci.yml'
+
+remove_image:
+  extends:
+    - .image_tools
+  stage: .post
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - 'echo "Image: $CI_APPLICATION_REPOSITORY:$CI_APPLICATION_TAG"'
+    - regctl registry login ${CI_REGISTRY} -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD}
+    - regctl tag rm "$CI_APPLICATION_REPOSITORY:$CI_APPLICATION_TAG"

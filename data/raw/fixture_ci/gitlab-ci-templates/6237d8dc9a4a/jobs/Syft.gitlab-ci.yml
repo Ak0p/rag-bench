@@ -1,0 +1,22 @@
+# Job to run Syft to generate Software Bill of Materials (SBOMs).
+# See https://github.com/anchore/syft for details
+
+syft_sbom:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/syft:v1.51.1@sha256:d288d700447cf459fc8405b9229d37d3f5d440d0f222a661488822f8e89139f4
+    entrypoint: ['']
+  stage: test
+  needs: []
+  script:
+    - syft $CI_PROJECT_DIR -o cyclonedx-json=syft.cdx.json
+  after_script:
+    # Add artificial metrics report to collect release evidence
+    - echo 'syft_sbom run' > metrics.txt
+  artifacts:
+    paths:
+      - syft.cdx.json
+    reports:
+      # Add artificial metrics report to collect release evidence
+      metrics: metrics.txt
+      cyclonedx:
+        - syft.cdx.json

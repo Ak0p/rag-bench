@@ -1,0 +1,45 @@
+# Templates for Go jobs.
+
+# Template for all Go jobs setting image and GOPATH for dependency artifacts.
+.go:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/golang:1.27.1-alpine3.24
+  variables:
+    GOPATH: $CI_PROJECT_DIR/.go
+    GO_BIN_DIR: bin
+    GIT_CONFIG_COUNT: '1'
+    GIT_CONFIG_KEY_0: safe.directory
+    GIT_CONFIG_VALUE_0: '$CI_PROJECT_DIR'
+
+# Uses the go-test image with dependencies for `-race` and coverage report processing.
+.go_test:
+  extends:
+    - .go
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/go-test:5.1.1@sha256:afadce1416b1877d8977277d2575d5a2384702e290638965fcc6b5b5652a6b86
+  artifacts:
+    when: always
+
+# Coverage-related settings to simplify overriding
+.go_test_coverage:
+  after_script:
+    # Generate Cobertura coverage report for GitLab
+    - gocover-cobertura -by-files < coverage.out > coverage.xml
+    # Generate HTML coverage report
+    - go tool cover -html coverage.out -o coverage.html
+    # Generate JUnit report for GitLab
+    - go-junit-report < tests.txt > junit.xml
+  coverage: '/total:\s+\(statements\)\s+\d+.\d+%/'
+  artifacts:
+    expose_as: 'Go Test Coverage Report'
+    paths:
+      - coverage.html
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+      junit: junit.xml
+
+# Template for jobs using the go-tools image.
+.go_tools:
+  extends:
+    - .go
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/go-tools:1.0.0@sha256:208203f61b9ff0ccb572b8eedbf522190d8e495b6ec1845e8e1dc1fb3edec74c

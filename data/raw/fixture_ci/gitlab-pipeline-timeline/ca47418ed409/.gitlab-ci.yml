@@ -1,0 +1,56 @@
+include:
+  - project: 'gitlab-ci-utils/gitlab-ci-templates'
+    ref: 54.0.1
+    file:
+      - '/collections/All-Projects.gitlab-ci.yml'
+      - '/collections/Node-Build-Test-Schedules-Fail.gitlab-ci.yml'
+      - '/collections/GitLab-Security-Scans-Schedules-Fail.gitlab-ci.yml'
+      - '/templates/Node-Security-Overrides.gitlab-ci.yml'
+
+# Included from All-Projects.gitlab-ci.yml
+lint_css:
+  needs:
+    - npm_install
+
+# Included from All-Projects.gitlab-ci.yml
+lint_html:
+  needs:
+    - npm_install
+
+# Included from Node-Build-Test-Schedules-Fail.gitlab-ci.yml
+# Disable since package not published.
+lint_npm_package:
+  rules:
+    - when: never
+
+# Included from Node-Build-Test-Schedules-Fail.gitlab-ci.yml
+# Disable since no tests.
+node_lts_test:
+  rules:
+    - when: never
+
+.pages:
+  image: alpine:latest
+  stage: deploy
+  script:
+    - mkdir public
+    - cp -R ./src/* ./public/
+  artifacts:
+    paths:
+      - public/
+
+pages:
+  extends: .pages
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+pages_review_app:
+  extends: .pages
+  stage: deploy
+  rules:
+    - if: $CI_MERGE_REQUEST_ID
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG
+    url: 'https://$CI_PROJECT_ROOT_NAMESPACE.gitlab.io/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public/index.html'
+  needs:
+    - npm_install

@@ -1,0 +1,20 @@
+# Job for testing node applications under macOS. Since the GitLab runners
+# currently have issue running some processes, for example Chrome,
+# The job is opt-in by setting variable ENABLE_NODE_MACOS_TESTS == 'true'.
+# Checks for "true" so that job can be enabled at a group level and then
+# disabled per-project, or simply enabled per project.
+
+node_lts_test_macos:
+  tags:
+    - saas-macos-medium-m1
+  image: macos-26-xcode-26
+  stage: test
+  needs: []
+  rules:
+    - if: $ENABLE_NODE_MACOS_TESTS == 'true'
+  timeout: 5m
+  before_script:
+    - node -v && npm -v
+    - npm ci
+  script:
+    - npm run test:no-coverage

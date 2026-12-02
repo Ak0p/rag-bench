@@ -1,0 +1,55 @@
+# Base collection for any published NPM package.
+
+include:
+  - local: '/collections/All-Projects.gitlab-ci.yml'
+  - local: '/collections/Node-Build-Test-Schedules-Fail.gitlab-ci.yml'
+  - local: '/collections/Node-Version-Tests.gitlab-ci.yml'
+  - local: '/collections/GitLab-Security-Scans-Schedules-Fail.gitlab-ci.yml'
+  - local: '/collections/Npm-Publish-Release.gitlab-ci.yml'
+
+variables:
+  NPM_PUBLISH_TRUSTED: 'true'
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+dependency_scanning:
+  # Add build dependency so node_modules is scanned.
+  needs:
+    - npm_install
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+sast:
+  # Exclude all dependencies otherwise issues found in node_modules will be flagged.
+  needs: []
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+owasp_dependency_check:
+  #  Add build dependency so node_modules is scanned.
+  needs:
+    - npm_install
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+osv_scanner:
+  variables:
+    # Set global config file for Node projects
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/OSV-Scanner/node-osv-scanner.toml
+
+# Move to pre-deploy stage so can be needs for publish.
+# Included from All-Projects.gitlab-ci.yml
+prepare_release:
+  stage: pre-deploy
+
+# Included from Npm-Publish-Release.gitlab-ci.yml
+npm_publish:
+  needs:
+    - npm_install
+    - prepare_release
+
+# Update to specify required jobs.
+# Included from All-Projects.gitlab-ci.yml
+create_release:
+  needs:
+    - prepare_release
+    - job: npm_publish
+      optional: true
+    - job: npm_publish_trusted
+      optional: true

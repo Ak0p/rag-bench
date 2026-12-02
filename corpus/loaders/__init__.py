@@ -1,0 +1,1 @@
+"""External corpus loader stubs."""

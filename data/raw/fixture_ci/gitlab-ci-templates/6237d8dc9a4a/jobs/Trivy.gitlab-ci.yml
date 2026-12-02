@@ -1,0 +1,51 @@
+# Job scanning the filesystem for vulnerabilities (or other issues) with Trivy.
+# The scan runs a complete JSON report first, then converts to various other
+# formats (CDX SBOM, HTML report), then outputs results to the console,
+# failing the job based on vulnerability severity. See the docs at
+# https://trivy.dev/latest/docs/ for additional details on Trivy configuration.
+# The job can be configured with the following variables:
+# - The default job configuration checks only for vulnerabilities, but scanners
+#   can be configured in a comma delimited list via the TRIVY_SCANNERS variable.
+# - Trivy reports default to "trivy.*", but the name can be configured via the
+#   TRIVY_REPORT_NAME_BASE variable.
+# - The default CLI arguments are '--include-dev-deps', which includes
+#   development dependencies,but different or additional CLI arguments can be
+#   specified via the TRIVY_CLI_ARGS variable.
+# - The default job configuration fails on any vulnerabilities, but this can
+#   be configured via the TRIVY_FAIL_SEVERITY variable.
+
+trivy_fs:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/trivy:0.74.0-alpine3.24
+    entrypoint: ['']
+  stage: test
+  variables:
+    TRIVY_SCANNERS: 'vuln'
+    TRIVY_REPORT_NAME_BASE: 'trivy'
+    TRIVY_JSON_REPORT_NAME: '$TRIVY_REPORT_NAME_BASE.json'
+    TRIVY_CLI_ARGS: '--include-dev-deps'
+    TRIVY_FAIL_SEVERITY: 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'
+  needs: []
+  allow_failure: true
+  script:
+    - |
+      echo "Trivy scanners: $TRIVY_SCANNERS"
+      echo "Trivy severity: $TRIVY_FAIL_SEVERITY"
+      echo "Trivy CLI args: $TRIVY_CLI_ARGS"
+      echo "Trivy report name base: $TRIVY_REPORT_NAME_BASE"
+    - trivy --version
+    # Create master report with all dependencies and vulnerabilities
+    - trivy fs --exit-code 0 --scanners "$TRIVY_SCANNERS" --no-progress --format json
+      --output "$TRIVY_JSON_REPORT_NAME" --list-all-pkgs $TRIVY_CLI_ARGS ./
+    # Convert to various other required formats for artifacts
+    - trivy convert --format cyclonedx
+      --output "${TRIVY_REPORT_NAME_BASE}.cdx.json" "$TRIVY_JSON_REPORT_NAME"
+    - trivy convert --format template --template "@/trivy/templates/html.tpl"
+      --output "${TRIVY_REPORT_NAME_BASE}.html" "$TRIVY_JSON_REPORT_NAME"
+    # Print the results to the job log and fail based on severity
+    - trivy convert --exit-code 1 --format table
+      --severity "$TRIVY_FAIL_SEVERITY" "$TRIVY_JSON_REPORT_NAME"
+  artifacts:
+    paths:
+      - '${TRIVY_REPORT_NAME_BASE}.*'
+    when: always

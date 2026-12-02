@@ -1,0 +1,11 @@
+# Collection with includes for all projects.
+
+include:
+  - local: '/collections/All-Projects-Child.gitlab-ci.yml'
+  - local: '/collections/Code-Quality.gitlab-ci.yml'
+  - local: '/jobs/GitLab-Releaser.gitlab-ci.yml'
+  - local: '/jobs/Code-Count.gitlab-ci.yml'
+  - local: '/jobs/Lint-Renovate.gitlab-ci.yml'
+  - local: '/jobs/Sokrates.gitlab-ci.yml'
+  - local: '/jobs/Unicode-Bidi-Test.gitlab-ci.yml'
+  - local: '/templates/Node.gitlab-ci.yml'

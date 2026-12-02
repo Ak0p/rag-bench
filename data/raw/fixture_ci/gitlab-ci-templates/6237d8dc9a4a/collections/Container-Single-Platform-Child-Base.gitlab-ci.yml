@@ -1,0 +1,48 @@
+# This is intended to be used with the Container-Multi-Platform-Base.gitlab-ci.yml
+# collection for child pipelines to build images for individual platforms.
+include:
+  - local: '/collections/All-Projects-Child.gitlab-ci.yml'
+  - local: '/collections/Container-Build-Test-Deploy.gitlab-ci.yml'
+  - local: '/templates/Container-Annotations-Overrides.gitlab-ci.yml'
+
+platform_variables:
+  image: registry.gitlab.com/gitlab-ci-utils/curl-jq:5.0.2@sha256:b564745b6cb0a95f8fdbe82cfadb7b1dcaee43b45552c264138dbfe0999dde24
+  needs: []
+  stage: .pre
+  script:
+    - |
+      if [ -z "$IMAGE_ARCH" ]; then echo "IMAGE_ARCH not provided, exiting." && exit 1; fi
+      if [ -z "$IMAGE_OS" ]; then echo "IMAGE_OS not provided, exiting." && exit 1; fi
+      if [ -z "$RUNNER_TAG" ]; then echo "RUNNER_TAG not provided, exiting." && exit 1; fi
+    - |
+      echo "IMAGE_ARCH: ${IMAGE_ARCH}"
+      echo "IMAGE_OS: ${IMAGE_OS}"
+      echo "RUNNER_TAG: ${RUNNER_TAG}"
+
+# Override with no needs, confirm image platform, and use dependency proxy.
+# Included from Container-Build-Test-Deploy.gitlab-ci.yml
+container_build:
+  needs:
+    - platform_variables
+  tags:
+    - $RUNNER_TAG
+  variables:
+    KANIKO_USE_DEPENDENCY_PROXY: 'true'
+  before_script:
+    # Confirm image platform version
+    - echo "Building image for ${IMAGE_OS}/${IMAGE_ARCH}"
+
+# Included from Container-Build-Test-Deploy.gitlab-ci.yml
+deploy_branch:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG
+      variables:
+        IMAGE_TAG: $DEFAULT_BASE_TAG-$IMAGE_ARCH
+    - if: '($CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH) || $CI_MERGE_REQUEST_IID'
+      variables:
+        IMAGE_TAG: $BRANCH_BASE_TAG-$IMAGE_ARCH
+
+# Included from Container-Build-Test-Deploy.gitlab-ci.yml
+deploy_tag:
+  variables:
+    IMAGE_TAG: $VERSION_BASE_TAG-$IMAGE_ARCH

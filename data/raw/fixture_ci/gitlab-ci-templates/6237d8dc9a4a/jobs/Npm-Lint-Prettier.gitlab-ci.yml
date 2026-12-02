@@ -1,0 +1,13 @@
+# Job to lint all project files with prettier. Uses npm script
+# to ensure project-specific ignore and other settings are used.
+# Assumes node modules have previously been installed.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+lint_prettier:
+  extends:
+    - .node
+  stage: lint
+  script:
+    - npm run prettier:check

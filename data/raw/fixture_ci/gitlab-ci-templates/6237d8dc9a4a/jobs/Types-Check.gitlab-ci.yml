@@ -1,0 +1,18 @@
+# Job to check types with the TypeScript compiler. TypeScript is installed
+# in the job before_script and is not required as a project dependency.
+# Job only runs if a `tsconfig.json` file exists.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+check_types:
+  extends:
+    - .node-linters
+  stage: lint
+  needs:
+    - npm_install
+  rules:
+    - exists:
+        - 'tsconfig.json'
+  script:
+    - tsc

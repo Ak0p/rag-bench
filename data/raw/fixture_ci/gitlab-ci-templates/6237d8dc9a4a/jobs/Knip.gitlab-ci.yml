@@ -1,0 +1,18 @@
+# Job using knip to check for unused modules and exports.
+# The knip config file name can be specified via the KNIP_CONFIG_FILE variable,
+# and if exists will be output to the job log. A string of CLI arguments for
+# knip can be specified via the optional KNIP_CLI_ARGS variable.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+knip:
+  extends:
+    - .node-linters
+  stage: test
+  allow_failure: true
+  variables:
+    KNIP_CONFIG_FILE: './knip.json'
+  script:
+    - 'if [ -f "$KNIP_CONFIG_FILE" ]; then cat "$KNIP_CONFIG_FILE"; else echo "No knip config file found ($KNIP_CONFIG_FILE)"; fi'
+    - knip $KNIP_CLI_ARGS

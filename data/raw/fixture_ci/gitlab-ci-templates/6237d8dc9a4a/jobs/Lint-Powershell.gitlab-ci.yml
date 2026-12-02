@@ -1,0 +1,13 @@
+# Job to lint all powershell files in the project
+# using https://github.com/PowerShell/PSScriptAnalyzer
+
+lint_powershell:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/psscriptanalyzer:1.3.0@sha256:1abc92bbfb1210289577412b76db34a239756fa7318fa3471b3b71f9616cfbab
+  stage: lint
+  needs: []
+  rules:
+    - exists:
+        - '**/*.ps1'
+        - '**/*.psm1'
+  script:
+    - pwsh -c "Invoke-ScriptAnalyzer -Path . -EnableExit"

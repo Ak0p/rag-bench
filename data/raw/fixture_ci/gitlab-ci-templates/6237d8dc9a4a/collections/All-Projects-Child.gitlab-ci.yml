@@ -1,0 +1,17 @@
+# Collection with minimum set of includes for all child pipelines.
+
+include:
+  - local: '/templates/Global-Templates.gitlab-ci.yml'
+  - local: '/templates/Stages.gitlab-ci.yml'
+
+# Disable branch pipelines if the branch is part of an open merge request,
+# but run MR pipelines in this case. Also run all other pipelines.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - when: always
+
+default:
+  artifacts:
+    expire_in: 15 days

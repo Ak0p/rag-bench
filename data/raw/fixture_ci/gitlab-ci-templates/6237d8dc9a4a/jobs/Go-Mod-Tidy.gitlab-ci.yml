@@ -1,0 +1,21 @@
+# Job to check if `go mod tidy` should be run (i.e. produces an update to
+# go.mod or go.sum).
+
+go_mod_tidy:
+  extends:
+    - .go
+  stage: test
+  needs:
+    - job: go_mod_download
+      optional: true
+  rules:
+    - exists:
+        - '**/go.sum'
+  script:
+    - |
+      # Check if go mod tidy produces any changes
+      if [ ! -f "go.mod" ]; then echo "go.mod file not found" && exit 2; fi
+      cp go.mod go.mod.before
+      cp go.sum go.sum.before
+      go mod tidy
+      diff go.mod.before go.mod && diff go.sum.before go.sum

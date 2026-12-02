@@ -1,0 +1,61 @@
+# Job for detecting duplicate JavaScript and TypeScript code with PMD CPD.
+
+.duplication_base:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/gitlab-pmd-cpd:4.0.2@sha256:2a10bbcbda94512edddd475679850489fc661ec944b1185cdae1d4750339ee31
+    entrypoint: ['']
+  stage: test
+  needs: []
+  variables:
+    PMDCPD_MIN_TOKENS: 35
+    PMDCPD_RESULTS_BASE: 'pmd-cpd-results'
+    PMDCPD_RESULTS: '${PMDCPD_RESULTS_BASE}.xml'
+  script:
+    - |
+      echo "PDM CPD min tokens: $PMDCPD_MIN_TOKENS"
+      echo "PDM CPD results base: $PMDCPD_RESULTS_BASE"
+      echo "PDM CPD results: $PMDCPD_RESULTS"
+      echo "PDM CPD language: $PMDCPD_LANGUAGE"
+      echo "PDM CPD dir/files: $PMDCPD_DIR_FILES"
+      echo "PDM CPD CLI args: $PMDCPD_CLI_ARGS"
+    - /gitlab-pmd-cpd/pmd-cpd.sh
+  artifacts:
+    paths:
+      - ${PMDCPD_RESULTS_BASE}.*
+    reports:
+      codequality: ${PMDCPD_RESULTS_BASE}.json
+
+duplication_go:
+  extends:
+    - .duplication_base
+  variables:
+    PMDCPD_LANGUAGE: 'go'
+    PMDCPD_DIR_FILES: '--file-list=go_files.txt'
+    PMDCPD_RESULTS_BASE: 'pmd-cpd-results-go'
+  rules:
+    - exists:
+        - '**/*.go'
+  before_script:
+    - find . -type f -name "*.go" ! -name "*_test.go" > go_files.txt
+
+duplication_js:
+  extends:
+    - .duplication_base
+  variables:
+    PMDCPD_LANGUAGE: 'ecmascript'
+    PMDCPD_CLI_ARGS: '--exclude ./tests/'
+    PMDCPD_RESULTS_BASE: 'pmd-cpd-results-js'
+  rules:
+    - exists:
+        - '**/*.js'
+
+duplication_ts:
+  extends:
+    - .duplication_base
+  variables:
+    PMDCPD_LANGUAGE: 'typescript'
+    PMDCPD_CLI_ARGS: '--exclude ./tests/'
+    PMDCPD_RESULTS_BASE: 'pmd-cpd-results-ts'
+  rules:
+    - exists:
+        - '**/*.ts'

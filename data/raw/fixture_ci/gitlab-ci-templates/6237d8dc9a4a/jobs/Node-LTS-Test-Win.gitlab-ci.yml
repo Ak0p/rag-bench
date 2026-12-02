@@ -1,0 +1,34 @@
+# Job for testing node applications under Windows with Jest.
+# By default, uses gitlab.com shared Windows runners. To use
+# group Win11 runner, set USE_WINDOWS_11_RUNNER = 'true'.
+
+variables:
+  USE_WINDOWS_11_RUNNER: 'false'
+
+.node_lts_test_win_base:
+  stage: test
+  needs: []
+  before_script:
+    - node -v; npm -v
+    - npm ci
+  script:
+    - npm run test:no-coverage
+
+node_lts_test_win:
+  extends:
+    - .node_lts_test_win_base
+  tags:
+    - saas-windows-medium-amd64
+  retry:
+    max: 2
+    when: script_failure
+  rules:
+    - if: $USE_WINDOWS_11_RUNNER != 'true'
+
+node_lts_test_win_11:
+  extends:
+    - .node_lts_test_win_base
+  tags:
+    - gitlab-ci-utils-windows
+  rules:
+    - if: $USE_WINDOWS_11_RUNNER == 'true'

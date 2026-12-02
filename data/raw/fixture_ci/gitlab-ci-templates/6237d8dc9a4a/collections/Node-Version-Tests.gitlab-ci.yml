@@ -1,0 +1,65 @@
+# Collection for testing node applications with Jest in the supported Node versions.  Assumes:
+#   - Code coverage and junit reports are not saved for any of these versions
+#   - Intended to be run with Node-Build-Test collection
+
+include:
+  - local: '/jobs/Node-LTS-Test-Win.gitlab-ci.yml'
+  - local: '/jobs/Node-LTS-Test-MacOS.gitlab-ci.yml'
+  - local: '/templates/Node.gitlab-ci.yml'
+
+.node_test_nocoverage:
+  extends:
+    - .node_test
+  script:
+    - npm run test:no-coverage
+
+# Execute tests under v22 (maintenance LTS)
+node_22_test:
+  extends:
+    - .node_test_nocoverage
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node:22-alpine
+
+# Execute tests under v24 (active LTS)
+node_24_test:
+  extends:
+    - .node_test_nocoverage
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node:24-alpine
+
+# Execute tests under v26 (current)
+node_26_test:
+  extends:
+    - .node_test_nocoverage
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node:26-alpine
+
+# Execute tests under LTS with yarn
+node_lts_yarn_test:
+  extends:
+    - .node_test_nocoverage
+    - .node-package-tools
+  allow_failure: true
+  before_script:
+    - rm -f package-lock.json
+    - |
+      echo "yarn version: $(yarn --version)"
+      echo "nodeLinker: node-modules" > .yarnrc.yml
+    # Default setting will not allow lockfile creation in immutable environments
+    - yarn install --no-immutable
+  script:
+    - yarn run test:no-coverage
+
+# Execute tests under LTS with pnpm
+node_lts_pnpm_test:
+  extends:
+    - .node_test_nocoverage
+    - .node-package-tools
+  allow_failure: true
+  variables:
+    # Set allowed post-install script from latest Socket approved post-install scripts
+    PNPM_WORKSPACE: "allowBuilds:\n  '@parcel/watcher': true\n  esbuild: true\n  msw: true\n  puppeteer: true\n  sharp: true\n  unrs-resolver: true\n  workerd: true\n"
+  before_script:
+    - 'echo "pnpm version: $(pnpm --version)"'
+    # Create pnpm-workspace.yaml with allowed build scripts.
+    - printf "%b" "$PNPM_WORKSPACE" > pnpm-workspace.yaml
+    - pnpm install
+  script:
+    - pnpm run test:no-coverage

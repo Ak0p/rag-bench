@@ -1,0 +1,25 @@
+# Job to lint all markdown in the project. Uses default markdownlint
+# configuration file if no project-specific configuration is found.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+lint_md:
+  extends:
+    - .node-linters
+  stage: lint
+  variables:
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/Linters/.markdownlint.json
+  needs: []
+  rules:
+    - exists:
+        - '**/*.md'
+  before_script:
+    # If settings file does not exist, get default from config-file project
+    - |
+      if [ ! -f .markdownlint.json ]; then
+        echo "Using config file: $CONFIG_FILE_LINK"
+        wget -q $CONFIG_FILE_LINK
+      fi
+  script:
+    - markdownlint-cli2 "**/*.md" "#node_modules"

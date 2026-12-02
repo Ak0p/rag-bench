@@ -1,0 +1,29 @@
+# Job using anti-trojan-source to check for unicode
+# bidirectional character attacks.
+#
+# See: https://github.com/lirantal/anti-trojan-source/,
+# https://snyk.io/blog/how-to-detect-mitigate-trojan-source-attacks-javascript-eslint/
+#
+# The FILES variable can be used to override file types to prevent false positives.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+unicode_bidi_test:
+  extends:
+    - .node-linters
+  stage: test
+  needs: []
+  variables:
+    # A comma delimited list of file types to test.
+    # Note some binary file types will flag as false positives.
+    FILES: >-
+      .cjs,.cts,.css,.Dockerfile,Dockerfile,.go,
+      .handlebars,.hbs,.htm,.html,.js,.json,.md,
+      .mjs,.mts,.njk,.ps1,.psm1,.sh,.svg,.toml,
+      .ts,.xml,.yml,.yaml
+  script:
+    - |
+      echo "anti-trojan-source version: $(anti-trojan-source --version)"
+      echo "Checking files: $FILES"
+    - anti-trojan-source --files="./**/*{$FILES}" --verbose

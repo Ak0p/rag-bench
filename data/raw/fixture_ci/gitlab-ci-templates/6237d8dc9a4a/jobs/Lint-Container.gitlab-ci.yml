@@ -1,0 +1,15 @@
+# Job using Hadolint to lint a Dockerfile.
+# See full details at https://github.com/hadolint/hadolint
+
+lint_container:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/hadolint:2.15.1-alpine3.24
+    entrypoint: ['']
+  stage: lint
+  needs: []
+  rules:
+    - exists:
+        - '*Dockerfile'
+  allow_failure: true
+  script:
+    - hadolint *Dockerfile

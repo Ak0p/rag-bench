@@ -1,0 +1,36 @@
+# Job to lint markdown prose with Vale. Uses default Vale configuration
+# file if no project-specific configuration is found.
+
+lint_prose:
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/container-images/vale:6.0.0@sha256:054bfa50631d78ea148bd99bef9a24a4f94ace7b9a75e8d5b130d8d763d15378
+    entrypoint: ['']
+  stage: lint
+  needs: []
+  rules:
+    - exists:
+        - '**/*.md'
+  variables:
+    CONFIG_FILE_LINK: https://gitlab.com/gitlab-ci-utils/config-files/-/raw/14.2.0/Linters/.vale.ini
+    VALE_REPORT: 'vale.json'
+    VALE_GLOB: 'README.md'
+    VALE_INPUT: './'
+  before_script:
+    # If config file does not exist, get default from config-file project
+    - |
+      if [ ! -f .vale.ini ]; then
+        echo "Using config file: $CONFIG_FILE_LINK"
+        wget -q $CONFIG_FILE_LINK
+      fi
+    # Use pre-installed packages.
+    - /vale/sync.sh
+  script:
+    - vale --output="/vale/vale-glcq.tmpl" --no-exit --glob="$VALE_GLOB" $VALE_CLI_ARGS $VALE_INPUT > $VALE_REPORT
+  after_script:
+    # Output a summary of the results (errors sorted by count)
+    - jq -r '.[].check_name' $VALE_REPORT | sort | uniq -c | sort -nr
+  artifacts:
+    paths:
+      - $VALE_REPORT
+    reports:
+      codequality: $VALE_REPORT

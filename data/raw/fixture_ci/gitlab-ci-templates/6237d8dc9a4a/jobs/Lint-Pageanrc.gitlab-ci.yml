@@ -1,0 +1,10 @@
+# Job to lint a .pageanrc.json file.
+
+lint_pageanrc:
+  image: registry.gitlab.com/gitlab-ci-utils/pagean:16.5.0@sha256:dd4bbd7cfea8d0baeecc006df37b303c44f5b9e7a51fbbc10e2a9829928b23aa
+  stage: lint
+  variables:
+    PAGEANRC_FILE: .pageanrc.json
+  needs: []
+  script:
+    - pageanrc-lint $PAGEANRC_FILE

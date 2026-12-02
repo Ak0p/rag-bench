@@ -1,0 +1,22 @@
+# Adds a job to update an existing container image to add OCI annotations
+# and updates `needs` for the Container-Build-Test-Deploy collections, which
+# it must be used with.
+
+include:
+  - local: '/templates/Image-Tools.gitlab-ci.yml'
+
+update_annotations:
+  extends:
+    - .image_tools
+  stage: container-build
+  needs:
+    - container_build
+  script:
+    - gitlab-annotations.sh
+
+# Included from Container-Build-Test-Deploy.gitlab-ci.yml
+.copy_image:
+  needs:
+    - container_scanning
+    - container_dive
+    - update_annotations

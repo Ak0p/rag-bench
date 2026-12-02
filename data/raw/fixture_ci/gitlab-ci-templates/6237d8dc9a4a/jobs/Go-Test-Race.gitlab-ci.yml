@@ -1,0 +1,22 @@
+# Job to run all tests for a go application checking for race conditions.
+# If tests run slowly on gitlab.com consider using more capable runners as
+# this job scales linearly with CPU (i.e. doubling CPU cuts time in half),
+# at least through the large runners. See GitLab SaaS runner details at
+# https://docs.gitlab.com/ee/ci/runners/saas/linux_saas_runner.html.
+# For example: tags: ["saas-linux-large-amd64"]
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+go_test_race:
+  extends:
+    - .go_test
+  stage: test
+  needs:
+    - job: go_mod_download
+      optional: true
+  variables:
+    # Cgo is required for -race.
+    CGO_ENABLED: 1
+  script:
+    - go test ./... -race

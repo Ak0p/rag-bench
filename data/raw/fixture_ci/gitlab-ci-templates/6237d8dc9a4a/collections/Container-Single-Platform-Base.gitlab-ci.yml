@@ -1,0 +1,26 @@
+# Base collection for any single platform container image project.
+
+include:
+  - local: '/collections/All-Projects.gitlab-ci.yml'
+  - local: '/collections/Container-Build-Test-Deploy.gitlab-ci.yml'
+  - local: '/collections/GitLab-Security-Scans.gitlab-ci.yml'
+  - local: '/templates/Container-Annotations-Overrides.gitlab-ci.yml'
+
+# Included from GitLab-Security-Scans.gitlab-ci.yml
+# Disable since SBOM generated in container image pipelines
+syft_sbom:
+  rules:
+    - when: never
+
+# Override to dependency proxy for builds.
+# Included from Container-Build-Test-Deploy.gitlab-ci.yml
+container_build:
+  variables:
+    KANIKO_USE_DEPENDENCY_PROXY: 'true'
+
+# Included from All-Projects.gitlab-ci.yml
+# Update needs to include image deploy.
+create_release:
+  needs:
+    - prepare_release
+    - deploy_tag

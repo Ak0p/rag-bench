@@ -1,0 +1,18 @@
+# Job using npm-check-updates to check for out of date modules.
+# Sets default CLI arguments to a 3 day cooldown and to fail if updates found.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+npm_check_updates:
+  extends:
+    - .node-package-tools
+  stage: test
+  allow_failure: true
+  variables:
+    NCU_CLI_ARGS: '--cooldown 3d --errorLevel 2'
+  script:
+    - |
+      echo "ncu version: $(ncu --version)"
+      echo "NCU CLI args: $NCU_CLI_ARGS"
+    - ncu $NCU_CLI_ARGS

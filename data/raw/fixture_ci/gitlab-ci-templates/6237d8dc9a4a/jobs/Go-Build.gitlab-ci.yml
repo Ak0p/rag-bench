@@ -1,0 +1,59 @@
+# Jobs to build go binaries, either a single binary for the current environment
+# (go_build) or multiple os/arch combinations (go_build_multi).
+#  GO_BIN_DIR: the directory to output the binary files
+#  GO_BUILD_CURRENT: if set, will build with the current os/arch
+#  GO_BUILD_MULTI: if set, will build binaries for multiple os/arch
+#   combinations
+#  GO_BUILD_NAME: the base name of the binary (appended with os/arch on
+#   multi build).
+#  GO_BUILD_ARGS: optional build arguments
+
+include:
+  - local: '/templates/Go-Templates.gitlab-ci.yml'
+
+.go_build:
+  extends:
+    - .go
+  stage: build
+  variables:
+    GO_MAIN_DIR: '.'
+  needs:
+    - job: go_mod_download
+      optional: true
+  artifacts:
+    paths:
+      - ./${GO_BIN_DIR}/${GO_BUILD_NAME}*
+
+go_build:
+  extends:
+    - .go_build
+  rules:
+    - if: $GO_BUILD_CURRENT
+  script:
+    - |
+      echo "go build args: $GO_BUILD_ARGS"
+      echo "go build path: ./$GO_BIN_DIR/$GO_BUILD_NAME"
+      echo "go main dir: $GO_MAIN_DIR"
+    - go build $GO_BUILD_ARGS -o ./${GO_BIN_DIR}/$GO_BUILD_NAME $GO_MAIN_DIR
+
+go_build_multi:
+  extends:
+    - .go_build
+  rules:
+    - if: $GO_BUILD_MULTI
+  parallel:
+    matrix:
+      - TARGET_OS: 'darwin'
+        TARGET_ARCH: ['amd64', 'arm64']
+      - TARGET_OS: 'linux'
+        TARGET_ARCH: ['amd64', 'arm64']
+      - TARGET_OS: 'windows'
+        TARGET_ARCH: ['386', 'amd64']
+  script:
+    - |
+      echo "OS/arch: $TARGET_OS/$TARGET_ARCH"
+      echo "go build args: $GO_BUILD_ARGS"
+      echo "go build path: ./$GO_BIN_DIR/$GO_BUILD_NAME"
+      echo "go main dir: $GO_MAIN_DIR"
+    - if [ $TARGET_OS == 'windows' ]; then export EXTENSION='.exe'; fi
+    - env GOOS=${TARGET_OS} GOARCH=${TARGET_ARCH} go build $GO_BUILD_ARGS -o ./${GO_BIN_DIR}/${GO_BUILD_NAME}_${TARGET_OS}_${TARGET_ARCH}${EXTENSION} $GO_MAIN_DIR

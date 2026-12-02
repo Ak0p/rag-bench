@@ -1,0 +1,27 @@
+# Templates for various types of Node jobs.
+
+# Template for all Node jobs using active LTS image
+.node:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node:24-alpine
+
+# Template for testing node applications.
+# Assumes tests are executed via the NPM "test" script, and that the project
+# has a package-lock.json to execute `npm ci`.
+.node_test:
+  extends:
+    - .node
+  stage: test
+  needs: []
+  before_script:
+    - node -v && npm -v
+    - npm ci
+  script:
+    - npm test
+
+# Template for jobs using the node-linters image.
+.node-linters:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node-linters:1.1.1@sha256:1c09e42a53aaa3d2d49dbd8b094b16d5ca5360595266c3cc5f9e9734abb1a364
+
+# Template for jobs using the node-package-tools image.
+.node-package-tools:
+  image: registry.gitlab.com/gitlab-ci-utils/container-images/node-package-tools:2.0.0@sha256:8f31acaa5f3f838e4df178eea27e3c4d60f8e05d0d9ab5d77378f14fab7fe957

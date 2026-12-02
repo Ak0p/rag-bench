@@ -1,0 +1,19 @@
+# Job to lint all CSS in the project.
+# Assumes node modules have previously been installed.
+
+include:
+  - local: '/templates/Node.gitlab-ci.yml'
+
+lint_css:
+  extends:
+    - .node
+  stage: lint
+  rules:
+    - exists:
+        - '**/*.css'
+        - '**/*.html'
+        - '**/*.handlebars'
+        - '**/*.hbs'
+        - '**/*.njk'
+  script:
+    - npm run lint:css
