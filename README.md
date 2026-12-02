@@ -101,13 +101,41 @@ uv run python -m server.mcp_server \
 | Local MCP server + stdio client | implemented |
 | `FixtureEmbedder` | mock for offline tests/pilot |
 | `ScriptedLLM` | mock for offline tests/pilot |
-| HTTP `Embedder` (TEI/Ollama) | implemented, not used by pilot |
+| HTTP `Embedder` (TEI/Ollama/OpenAI) | implemented, not used by pilot |
 | OpenAI-compatible `LLMClient` | implemented, not used by pilot |
 | `QdrantBackend` | stub — raises at construction |
 | MultiHop-RAG loader | stub — raises |
 | GraphRAG-Bench loader | stub — raises |
 | Azure AI Search tool surface | stub — raises |
 | LLM-inferred concept edges | stub — raises if enabled |
+
+## Embedding providers
+
+The harness never loads a model in-process; all embeddings go over HTTP.
+
+- `kind: fixture` — deterministic offline feature hashing, used by the pilot.
+- `kind: http`, `provider: tei` — a Hugging Face TEI server.
+- `kind: http`, `provider: ollama` — an Ollama server.
+- `kind: openai` (or `kind: http`, `provider: openai`) — the OpenAI
+  embeddings endpoint.
+
+OpenAI example:
+
+```yaml
+embedding:
+  kind: openai
+  model: text-embedding-3-small
+  url: https://api.openai.com/v1
+  dimensions: 1024        # optional; must match the index
+  # api_key: set OPENAI_API_KEY in the environment instead of committing it
+  batch_size: 32
+```
+
+The OpenAI client sends `model`, `input`, optional `dimensions` and
+`encoding_format`, and takes `index_cost_tokens` from the response's
+`usage.prompt_tokens`. A response without that usage field raises rather than
+falling back to an estimate. TEI/Ollama responses do not report usage, so their
+token count is the documented local estimate.
 
 ## Layout
 

@@ -16,6 +16,14 @@ embedding:
   revision: pinned-in-run-manifest
   batch_size: 32
 
+# OpenAI alternative (set OPENAI_API_KEY in the environment; do not commit it):
+# embedding:
+#   kind: openai
+#   model: text-embedding-3-small
+#   url: https://api.openai.com/v1
+#   dimensions: 1024
+#   batch_size: 32
+
 graph:
   semantic_threshold: 0.55
   semantic_top_k: 3

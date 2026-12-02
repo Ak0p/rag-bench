@@ -6,7 +6,7 @@ The skeleton runs end to end:
 
 ```bash
 uv sync --python 3.11
-make check        # 49 tests, offline
+make check        # 54 tests, offline
 make pilot        # 340 rows -> results/pilot.parquet
 ```
 
@@ -34,7 +34,7 @@ The pilot proves the plumbing, the metric code and the budget accounting. It is
 - Gold-span → chunk mapping, `recall@k`, `recall@budget`,
   `recall_of_cited`, MRR, nDCG, token F1, exact match.
 - Parquet result rows validated against the frozen columns, plus a run manifest.
-- 20 authored span-annotated queries (10 CI, 10 text) and 49 offline tests.
+- 20 authored span-annotated queries (10 CI, 10 text) and 54 offline tests.
 
 ## Stubbed, and loud about it
 
@@ -45,7 +45,7 @@ The pilot proves the plumbing, the metric code and the budget accounting. It is
 | GraphRAG-Bench loader | raises at load |
 | `AzureSearchToolSurface` | raises at construction |
 | LLM-inferred concept edges | raises if `llm_concept_edges: true` |
-| HTTP embedder / OpenAI-compatible LLM | implemented but not exercised by the pilot |
+| HTTP/OpenAI embedder, OpenAI-compatible LLM | implemented but not exercised by the pilot |
 
 `configs/full.yaml` is the intended 3-corpus grid; running it without the
 missing corpora fails instead of silently producing a pilot-sized grid.
@@ -129,7 +129,7 @@ Choices made to keep the contracts coherent are documented in
    the 60 CI queries with source spans.
 2. Implement the MultiHop-RAG and GraphRAG-Bench “novel” loaders with span
    annotations; keep the same `docs/chunks/queries` contracts.
-3. Connect the HTTP `Embedder` and the OpenAI-compatible `LLMClient`; use their
+3. Connect the HTTP/OpenAI `Embedder` and the OpenAI-compatible `LLMClient`; use their
    usage fields, not local estimates.
 4. Run the exact vs augmented graph comparison inside the CI corpus with
    density matched or density reported as a covariate.

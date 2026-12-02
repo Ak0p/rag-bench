@@ -152,8 +152,10 @@ Metric semantics:
   report both, otherwise they look better than they are.
 - `index_cost_tokens` is 0 for exact graph builds and BM25; it is the measured
   embedding token count for flat indexes and augmented graphs. The pilot uses
-  the fixture embedder's local tokenizer; real HTTP embedding runs must replace
-  this with the embedder's measured usage, not an estimate.
+  the fixture embedder's local tokenizer. TEI/Ollama also use the documented
+  local estimate because they do not return usage; OpenAI uses
+  `usage.prompt_tokens` from the embeddings response and raises if that field
+  is missing.
 
 ## 3. MCP tool contract
 
