@@ -220,54 +220,20 @@ class HttpEmbedder:
         return self._tokens
 
 
-class OpenAIEmbedder(HttpEmbedder):
-    """Explicit OpenAI embeddings client.
-
-    The API key comes from the constructor or ``OPENAI_API_KEY``.  Token usage
-    is taken from the response's ``usage.prompt_tokens``; a missing usage object
-    raises instead of falling back to a local estimate.
-    """
-
-    def __init__(
-        self,
-        model: str,
-        *,
-        url: str = "https://api.openai.com/v1",
-        api_key: str | None = None,
-        organization: str | None = None,
-        dimensions: int | None = None,
-        encoding_format: str = "float",
-        timeout_s: float = 60.0,
-        batch_size: int = 32,
-        revision: str = "",
-    ) -> None:
-        super().__init__(
-            HttpEmbedderConfig(
-                provider="openai",
-                url=url,
-                model=model,
-                revision=revision,
-                api_key=api_key,
-                organization=organization,
-                dimensions=dimensions,
-                encoding_format=encoding_format,
-                timeout_s=timeout_s,
-                batch_size=batch_size,
-            )
+def _openai_embedder_from_config(config: dict[str, Any]) -> HttpEmbedder:
+    return HttpEmbedder(
+        HttpEmbedderConfig(
+            provider="openai",
+            url=config.get("url", "https://api.openai.com/v1"),
+            model=config["model"],
+            revision=str(config.get("revision", "")),
+            api_key=config.get("api_key"),
+            organization=config.get("organization"),
+            dimensions=int(config["dimensions"]) if config.get("dimensions") is not None else None,
+            encoding_format=str(config.get("encoding_format", "float")),
+            timeout_s=float(config.get("timeout_s", 60.0)),
+            batch_size=int(config.get("batch_size", 32)),
         )
-
-
-def _openai_embedder_from_config(config: dict[str, Any]) -> OpenAIEmbedder:
-    return OpenAIEmbedder(
-        model=config["model"],
-        url=config.get("url", "https://api.openai.com/v1"),
-        api_key=config.get("api_key"),
-        organization=config.get("organization"),
-        dimensions=int(config["dimensions"]) if config.get("dimensions") is not None else None,
-        encoding_format=str(config.get("encoding_format", "float")),
-        timeout_s=float(config.get("timeout_s", 60.0)),
-        batch_size=int(config.get("batch_size", 32)),
-        revision=str(config.get("revision", "")),
     )
 
 

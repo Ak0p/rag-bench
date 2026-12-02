@@ -5,7 +5,6 @@ from index.embedder import (
     Embedder,
     FixtureEmbedder,
     HttpEmbedder,
-    OpenAIEmbedder,
     embedder_from_config,
 )
 from index.flat import FlatIndex
@@ -16,6 +15,5 @@ __all__ = [
     "FixtureEmbedder",
     "FlatIndex",
     "HttpEmbedder",
-    "OpenAIEmbedder",
     "embedder_from_config",
 ]

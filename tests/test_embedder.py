@@ -10,7 +10,6 @@ from index.embedder import (
     EmbeddingError,
     HttpEmbedder,
     HttpEmbedderConfig,
-    OpenAIEmbedder,
     embedder_from_config,
 )
 
@@ -50,11 +49,14 @@ def test_openai_embedder_uses_endpoint_headers_and_usage(monkeypatch) -> None:
         return _FakeResponse(_openai_payload())
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    embedder = OpenAIEmbedder(
-        "text-embedding-3-small",
-        url="https://api.openai.com/v1",
-        api_key="sk-test",
-        dimensions=2,
+    embedder = HttpEmbedder(
+        HttpEmbedderConfig(
+            provider="openai",
+            model="text-embedding-3-small",
+            url="https://api.openai.com/v1",
+            api_key="sk-test",
+            dimensions=2,
+        )
     )
     matrix = embedder.embed(["alpha", "beta"])
     assert matrix.shape == (2, 2)
@@ -74,7 +76,14 @@ def test_openai_embedder_refuses_to_estimate_missing_usage(monkeypatch) -> None:
         return _FakeResponse({"data": [{"index": 0, "embedding": [1.0, 0.0]}]})
 
     monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    embedder = OpenAIEmbedder("text-embedding-3-small", api_key="sk-test")
+    embedder = HttpEmbedder(
+        HttpEmbedderConfig(
+            provider="openai",
+            model="text-embedding-3-small",
+            url="https://api.openai.com/v1",
+            api_key="sk-test",
+        )
+    )
     with pytest.raises(EmbeddingError, match=r"usage\.prompt_tokens"):
         embedder.embed(["alpha"])
 
@@ -82,7 +91,14 @@ def test_openai_embedder_refuses_to_estimate_missing_usage(monkeypatch) -> None:
 def test_openai_embedder_requires_a_key(monkeypatch) -> None:
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(EmbeddingError, match="OPENAI_API_KEY"):
-        OpenAIEmbedder("text-embedding-3-small", api_key=None)
+        HttpEmbedder(
+            HttpEmbedderConfig(
+                provider="openai",
+                model="text-embedding-3-small",
+                url="https://api.openai.com/v1",
+                api_key=None,
+            )
+        )
 
 
 def test_openai_factory_accepts_kind_or_provider(monkeypatch) -> None:
@@ -103,8 +119,8 @@ def test_openai_factory_accepts_kind_or_provider(monkeypatch) -> None:
             "url": "https://api.openai.com/v1",
         }
     )
-    assert isinstance(by_kind, OpenAIEmbedder)
-    assert isinstance(by_provider, OpenAIEmbedder)
+    assert isinstance(by_kind, HttpEmbedder)
+    assert isinstance(by_provider, HttpEmbedder)
 
 
 def test_tei_response_shape_still_works(monkeypatch) -> None:
